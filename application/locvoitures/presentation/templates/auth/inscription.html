@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block titre %}Créer un compte client{% endblock %}
+{% block contenu %}
+<div class="entete-page">
+  <div>
+    <div class="fil"><a href="{{ url_for('auth.connexion') }}">Connexion</a> / Inscription</div>
+    <h1>Créer un compte client</h1>
+    <p class="sous-titre">L'inscription crée un compte client (BF01). Le permis de conduire pourra être enregistré ensuite depuis votre profil.</p>
+  </div>
+</div>
+<div class="carte" style="max-width:760px">
+  <form method="post" action="{{ url_for('auth.inscription') }}" class="formulaire">
+    <div class="rangee">
+      <div class="champ">
+        <label for="prenom">Prénom *</label>
+        <input type="text" id="prenom" name="prenom" value="{{ formulaire.prenom }}" required maxlength="80">
+      </div>
+      <div class="champ">
+        <label for="nom">Nom *</label>
+        <input type="text" id="nom" name="nom" value="{{ formulaire.nom }}" required maxlength="80">
+      </div>
+    </div>
+    <div class="rangee">
+      <div class="champ">
+        <label for="email">Adresse email *</label>
+        <input type="email" id="email" name="email" value="{{ formulaire.email }}" required maxlength="160">
+      </div>
+      <div class="champ">
+        <label for="date_naissance">Date de naissance</label>
+        <input type="date" id="date_naissance" name="date_naissance" value="{{ formulaire.date_naissance }}">
+      </div>
+    </div>
+    <div class="rangee">
+      <div class="champ">
+        <label for="telephone">Téléphone</label>
+        <input type="text" id="telephone" name="telephone" value="{{ formulaire.telephone }}" maxlength="30">
+      </div>
+      <div class="champ">
+        <label for="adresse">Adresse</label>
+        <input type="text" id="adresse" name="adresse" value="{{ formulaire.adresse }}" maxlength="255">
+      </div>
+    </div>
+    <div class="rangee">
+      <div class="champ">
+        <label for="mot_de_passe">Mot de passe * <span class="petit">(8 caractères minimum)</span></label>
+        <input type="password" id="mot_de_passe" name="mot_de_passe" required minlength="8">
+      </div>
+      <div class="champ">
+        <label for="confirmation">Confirmation du mot de passe *</label>
+        <input type="password" id="confirmation" name="confirmation" required minlength="8">
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn" type="submit">Créer mon compte</button>
+      <a class="btn btn-secondaire" href="{{ url_for('auth.connexion') }}">J'ai déjà un compte</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

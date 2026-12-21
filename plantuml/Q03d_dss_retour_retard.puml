@@ -1,0 +1,39 @@
+@startuml Q03d_dss_retour_retard
+!include style.iuml
+title Q3 – DSS : Retour avec retard
+autonumber
+skinparam sequenceMessageAlign center
+
+actor "Client" as Client
+actor "Employé" as Employe
+participant ":Système" as Sys <<boîte noire>>
+
+Employe -> Sys : rechercherContratActif(numContrat)
+activate Sys
+Sys --> Employe : contratActif(donnéesContrat, dateFinPrévue, kilométrageInitial, carburantInitial)
+deactivate Sys
+
+Employe -> Sys : enregistrerRetour(numContrat, dateEffective, kilométrageFinal, carburantFinal, dommages)
+activate Sys
+Sys --> Employe : fraisRetard(nbJoursRetard, montantRetard)
+opt   dommages
+    Sys --> Employe : fraisDommages(montantDommages)
+end
+opt   carburant manquant
+    Sys --> Employe : fraisCarburant(montantCarburant)
+end
+Sys --> Employe : factureDéfinitive(numFacture, montantTotal, détailFrais)
+Sys --> Client : notificationFacture(numFacture, montantTotal)
+
+alt   réparation nécessaire
+    Sys --> Employe : véhiculePlacéEnMaintenance
+else   véhicule sain
+    Sys --> Employe : étatVéhiculeMisÀJour(Disponible ou Réservé)
+end
+deactivate Sys
+
+note over Client, Sys
+  Le retard (dateEffective > dateFinPrévue) entraîne des frais supplémentaires (RG13).
+  kilométrageFinal ≥ kilométrageInitial (RG10) ; contrat clôturé => facture (RG11).
+end note
+@enduml

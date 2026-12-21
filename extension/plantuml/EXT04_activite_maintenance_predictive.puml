@@ -1,0 +1,57 @@
+@startuml EXT04_activite_maintenance_predictive
+!include ../../plantuml/style.iuml
+title Extension IA – Diagramme d'activité : maintenance prédictive
+skinparam activity {
+  BackgroundColor #F5EEF8
+  BorderColor #7D3C98
+  DiamondBackgroundColor #FEF9E7
+  DiamondBorderColor #B7950B
+  ArrowColor #2C3E50
+  PartitionBorderColor #7D3C98
+  PartitionBorderThickness 1.5
+  SwimlaneBorderColor #7D3C98
+  SwimlaneBorderThickness 1.5
+  FontSize 11
+}
+skinparam swimlaneWidth same
+
+|Service IA|
+start
+:Récupérer les données du véhicule
+(âge, kilométrage, historique des pannes, retours);
+:Calculer le score de risque de panne
+(probabilité, niveau, facteurs contributifs);
+:Enregistrer ScoreRisqueMaintenance
+(modèle, version, dateCalcul);
+
+|Responsable|
+:Consulter le tableau de bord
+(véhicules classés par niveau de risque);
+:Examiner les facteurs contributifs du score;
+
+if (Maintenance préventive pertinente ?) then (oui)
+  :Choisir une fenêtre d'intervention;
+  |Système|
+  :Vérifier la disponibilité du véhicule
+  et l'absence de réservation confirmée (RG06);
+  if (Créneau compatible ?) then (oui)
+    :Créer la maintenance préventive
+    (type = PRÉVENTIVE, dateDébut, dateFinPrévue);
+    :Associer le score de risque à la maintenance (RG18);
+    :Notifier le responsable et journaliser la décision;
+  else (non)
+    :Proposer d'autres fenêtres compatibles;
+    |Responsable|
+    :Choisir une autre fenêtre ou reporter la maintenance;
+  endif
+else (non)
+  |Responsable|
+  :Classer sans suite ou reporter
+  (décision humaine, RG17);
+endif
+
+|Système|
+:Journaliser la décision finale (RG18);
+
+stop
+@enduml

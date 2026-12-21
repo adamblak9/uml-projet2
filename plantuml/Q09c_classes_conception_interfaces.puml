@@ -1,0 +1,86 @@
+@startuml Q09c_classes_conception_interfaces
+!include style.iuml
+title Q9 (2/3) – Classes de conception : services métier, interfaces et repositories
+
+hide circle
+hide empty members
+skinparam classAttributeIconSize 0
+skinparam nodesep 25
+skinparam ranksep 45
+skinparam class {
+  BackgroundColor #FDFEFE
+  BorderColor #1F618D
+  ArrowColor #2C3E50
+  HeaderBackgroundColor #D6EAF8
+}
+
+' Types métier référencés par les signatures (définis dans Q9 1/3) :
+' Contrat, Réservation, Véhicule, Facture, Paiement, Montant, Date, DateHeure, NiveauCarburant, RéférenceTransaction
+
+package "Services et interfaces" #FEF9E7 {
+  interface "ICalculateurFrais" as ICalc {
+    + calculerMontantLocation(contrat : Contrat) : Montant
+    + calculerFraisRetard(contrat : Contrat, dateEffective : DateHeure) : Montant
+    + calculerFraisCarburant(contrat : Contrat, carburantFinal : NiveauCarburant) : Montant
+    + calculerFraisDommages(dommages : Texte) : Montant
+  }
+  class CalculateurFrais {
+    + calculerMontantLocation(contrat : Contrat) : Montant
+    + calculerFraisRetard(contrat : Contrat, dateEffective : DateHeure) : Montant
+    + calculerFraisCarburant(contrat : Contrat, carburantFinal : NiveauCarburant) : Montant
+    + calculerFraisDommages(dommages : Texte) : Montant
+  }
+  interface "IPasserellePaiement" as IPass {
+    + autoriserPaiement(montant : Montant, numCarte : String) : RéférenceTransaction
+  }
+  class AdaptateurPasserelleBancaire {
+    + autoriserPaiement(montant : Montant, numCarte : String) : RéférenceTransaction
+  }
+  interface "IRéservationRepository" as IResRepo {
+    + trouverParNuméro(numRéservation : String) : Réservation
+    + trouverConfirméesChevauchantes(immatriculation : String, début : Date, fin : Date) : List<Réservation>
+    + trouverParClient(idClient : String) : List<Réservation>
+    + sauvegarder(réservation : Réservation) : void
+  }
+  interface "IVéhiculeRepository" as IVehRepo {
+    + trouverParImmatriculation(immatriculation : String) : Véhicule
+    + trouverDisponibles(codeCatégorie : String, début : Date, fin : Date) : List<Véhicule>
+    + sauvegarder(véhicule : Véhicule) : void
+  }
+  interface "IContratRepository" as IConRepo {
+    + trouverParNuméro(numContrat : String) : Contrat
+    + trouverActifParVéhicule(immatriculation : String) : Contrat
+    + sauvegarder(contrat : Contrat) : void
+  }
+  interface "IFactureRepository" as IFacRepo {
+    + trouverParNuméro(numFacture : String) : Facture
+    + trouverNonRéglées() : List<Facture>
+    + sauvegarder(facture : Facture) : void
+  }
+  interface "IPaiementRepository" as IPayRepo {
+    + trouverParFacture(numFacture : String) : List<Paiement>
+    + sauvegarder(paiement : Paiement) : void
+  }
+}
+
+' ================== Réalisation d'interfaces ==================
+CalculateurFrais ..|> ICalc
+AdaptateurPasserelleBancaire ..|> IPass
+
+note bottom of IPass
+  AdaptateurPasserelleBancaire adapte l'API de la passerelle bancaire
+  externe au contrat IPasserellePaiement (patron Adapter / Ports & Adapters).
+end note
+
+note bottom of IResRepo
+  Les repositories concrets (couche Accès aux données, Q10) implémentent
+  ces interfaces : le domaine et l'application ne dépendent d'aucun SGBD.
+  IClientRepository, IMaintenanceRepository et IUtilisateurRepository
+  suivent le même schéma.
+end note
+
+legend bottom
+  + public   # protégé   - privé
+  Les interfaces (ports) sont définies côté domaine ; leurs implémentations (adaptateurs) sont dans l'infrastructure.
+endlegend
+@enduml

@@ -1,0 +1,58 @@
+@startuml Q08e_seq_conception_paiement
+!include style.iuml
+title Q8 – Séquence de conception : Paiement partiel (ECB)
+autonumber
+skinparam sequenceMessageAlign center
+skinparam sequenceGroupBodyBackgroundColor #F8FBFD
+
+actor "Client" as Client
+actor "Employé" as Employe
+boundary ":IHMPaiement" as UI
+control ":CtrlPaiement" as CP
+entity ":FactureRepository" as FRepo
+entity ":Facture" as Fac
+entity ":Paiement" as Pay
+entity ":PaiementRepository" as PRepo
+boundary ":PasserelleBancaire" as PB <<externe>>
+
+Employe -> UI : consulterFacture(numFacture)
+UI -> CP : consulterFacture(numFacture)
+CP -> FRepo : trouverParNuméro(numFacture)
+FRepo --> CP : facture
+CP --> UI : facture (montantTotal = 1 500 DH, soldeRestant = 1 500 DH)
+UI --> Employe : afficherFacture(facture)
+
+loop    jusqu'à soldeRestant = 0 ou arrêt du client
+    Employe -> UI : saisirPaiement(montant, modePaiement, numCarte)
+    UI -> CP : enregistrerPaiement(numFacture, montant, modePaiement, numCarte)
+    opt   modePaiement = CARTE
+        CP -> PB : autoriserPaiement(montant, numCarte)
+        PB --> CP : référenceTransaction
+    end
+    alt   paiement autorisé
+        CP -> Pay : créer(facture, montant, modePaiement, référenceTransaction)
+        Pay --> CP : paiement
+        CP -> Fac : ajouterPaiement(paiement)
+        Fac -> Fac : mettreÀJourStatut()
+        Fac --> CP : soldeRestant, statut
+        CP -> PRepo : sauvegarder(paiement)
+        CP -> FRepo : sauvegarder(facture)
+        CP --> UI : paiement, soldeRestant, statut
+        UI --> Employe : afficherPaiement(paiement, soldeRestant)
+        alt   soldeRestant > 0
+            UI --> Client : avisSoldeRestant(numFacture, soldeRestant)
+        else   soldeRestant = 0
+            UI --> Client : reçuPaiement(numFacture, montantTotal)
+        end
+    else   paiement refusé
+        CP --> UI : erreur("Paiement refusé")
+        UI --> Employe : afficherErreur("Paiement refusé")
+    end
+end
+
+note over CP, PRepo
+  Exemple : 1 000 DH par carte puis 500 DH en espèces.
+  Chaque paiement est conservé ; le solde restant est recalculé (RG12).
+  Le paiement par carte est délégué à IPasserellePaiement (adaptateur externe).
+end note
+@enduml

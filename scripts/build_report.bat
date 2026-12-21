@@ -1,0 +1,31 @@
+@echo off
+rem ============================================================
+rem  Reconstruit le rapport HTML autonome (et le PDF si Edge/Chrome est disponible)
+rem  Prerequis : Python 3.9+ et le module Markdown (python -m pip install -r scripts\requirements.txt)
+rem ============================================================
+setlocal
+cd /d "%~dp0.."
+
+where python >nul 2>nul
+if errorlevel 1 (
+  echo [ERREUR] Python est introuvable dans le PATH. Installez Python 3.9+ ^(https://www.python.org^).
+  exit /b 1
+)
+
+python -c "import markdown" >nul 2>nul
+if errorlevel 1 (
+  echo [INFO] Installation du module Markdown...
+  python -m pip install -r scripts\requirements.txt
+  if errorlevel 1 (
+    echo [ERREUR] Installation de Markdown impossible. Executez : python -m pip install -r scripts\requirements.txt
+    exit /b 1
+  )
+)
+
+python scripts\build_report.py --pdf
+if errorlevel 1 (
+  echo [ERREUR] Echec de la generation du rapport.
+  exit /b 1
+)
+echo Termine : rapport HTML et PDF dans le dossier rapport\.
+endlocal

@@ -1,0 +1,35 @@
+@startuml Q03e_dss_paiement_partiel
+!include style.iuml
+title Q3 – DSS : Paiement partiel d'une facture
+autonumber
+skinparam sequenceMessageAlign center
+
+actor "Client" as Client
+actor "Employé" as Employe
+participant ":Système" as Sys <<boîte noire>>
+
+Employe -> Sys : consulterFacture(numFacture)
+activate Sys
+Sys --> Employe : facture(montantTotal = 1 500 DH, soldeRestant = 1 500 DH)
+deactivate Sys
+
+loop    jusqu'à soldeRestant = 0 ou arrêt du client
+    Employe -> Sys : enregistrerPaiement(numFacture, montant, modePaiement)
+    activate Sys
+    Sys --> Employe : paiementEnregistré(numPaiement, montantPayé, soldeRestant)
+    deactivate Sys
+end
+
+alt   soldeRestant > 0
+    Sys --> Employe : facturePartiellementRéglée(soldeRestant)
+    Sys --> Client : avisSoldeRestant(numFacture, soldeRestant)
+else   soldeRestant = 0
+    Sys --> Employe : factureRéglée(numFacture)
+    Sys --> Client : reçuPaiement(numFacture, montantTotal)
+end
+
+note over Employe, Sys
+  Exemple : 1 000 DH par carte puis 500 DH en espèces.
+  Chaque paiement est conservé et le solde restant est recalculé (RG12).
+end note
+@enduml

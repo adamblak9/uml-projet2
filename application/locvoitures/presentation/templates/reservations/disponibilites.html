@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block titre %}Disponibilités{% endblock %}
+{% block contenu %}
+<div class="entete-page">
+  <div>
+    <div class="fil"><a href="{{ url_for('principal.index') }}">Accueil</a> / Disponibilités</div>
+    <h1>Rechercher un véhicule disponible</h1>
+    <p class="sous-titre">Un véhicule est disponible s'il n'est ni hors service, ni en maintenance, ni déjà réservé (statut confirmé) ou loué (contrat actif) sur la période (RG04, RG06, RG15).</p>
+  </div>
+</div>
+
+<div class="carte carte-neuve" style="margin-bottom:1.2rem">
+  <form method="get" action="{{ url_for('reservations.disponibilites') }}" class="formulaire">
+    <div class="rangee">
+      <div class="champ">
+        <label for="date_debut">Date de début *</label>
+        <input type="date" id="date_debut" name="date_debut" value="{{ date_debut }}" required>
+      </div>
+      <div class="champ">
+        <label for="date_fin">Date de fin *</label>
+        <input type="date" id="date_fin" name="date_fin" value="{{ date_fin }}" required>
+        <div class="aide">La fin doit être strictement postérieure au début (RG05).</div>
+      </div>
+      <div class="champ">
+        <label for="categorie">Catégorie</label>
+        <select id="categorie" name="categorie">
+          <option value="">Toutes les catégories</option>
+          {% for c in categories %}
+            <option value="{{ c.id }}" {{ 'selected' if categorie == c.id|string else '' }}>{{ c.libelle }} — {{ c.tarif_journalier|dh }}/jour</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+    <div class="actions"><button class="btn" type="submit">Rechercher</button></div>
+  </form>
+</div>
+
+{% if resultats is not none %}
+<div class="carte">
+  <div class="carte-entete">
+    <h2>{{ resultats|length }} véhicule(s) disponible(s)</h2>
+    <span class="petit">du {{ date_debut }} au {{ date_fin }} (format AAAA-MM-JJ)</span>
+  </div>
+  {% if resultats %}
+  <div class="tableau-carte">
+    <table class="tableau">
+      <thead><tr><th>Immatriculation</th><th>Véhicule</th><th>Catégorie</th><th class="droite">Tarif / jour</th><th class="droite">Kilométrage</th><th></th></tr></thead>
+      <tbody>
+      {% for v in resultats %}
+        <tr>
+          <td class="numero">{{ v.immatriculation }}</td>
+          <td><strong>{{ v.marque }} {{ v.modele }}</strong> <span class="faible">({{ v.annee }})</span></td>
+          <td>{% if v.categorie %}<span class="etiquette">{{ v.categorie.code }}</span> {{ v.categorie.libelle }}{% else %}—{% endif %}</td>
+          <td class="droite">{{ v.categorie.tarif_journalier|dh if v.categorie else '—' }}</td>
+          <td class="droite">{{ '{:,}'.format(v.kilometrage_actuel).replace(',', ' ') }} km</td>
+          <td>
+            <a class="btn btn-or btn-petit" href="{{ url_for('reservations.nouvelle', vehicule_id=v.id, date_debut=date_debut, date_fin=date_fin) }}">Réserver ce véhicule</a>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    <div class="vide">Aucun véhicule disponible sur cette période pour ces critères. Essayez d'autres dates ou une autre catégorie.</div>
+  {% endif %}
+</div>
+{% else %}
+<div class="encart encart-bleu">Choisissez une période puis cliquez sur « Rechercher » pour afficher les véhicules réservables.</div>
+{% endif %}
+{% endblock %}

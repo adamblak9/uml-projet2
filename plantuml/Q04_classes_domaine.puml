@@ -1,0 +1,241 @@
+@startuml Q04_classes_domaine
+!include style.iuml
+title Q4 – Diagramme de classes du domaine\nGestion d'une agence de location de voitures
+
+hide circle
+hide empty members
+skinparam classAttributeIconSize 0
+skinparam nodesep 35
+skinparam ranksep 55
+skinparam class {
+  BackgroundColor #FDFEFE
+  BorderColor #1F618D
+  ArrowColor #2C3E50
+  HeaderBackgroundColor #D6EAF8
+}
+skinparam enum {
+  BackgroundColor #FEF9E7
+  BorderColor #B7950B
+}
+
+package "Utilisateurs" {
+  abstract class Utilisateur {
+    - idUtilisateur : Identifiant
+    - nom : Texte
+    - prénom : Texte
+    - dateNaissance : Date
+    - email : Email
+    - téléphone : Téléphone
+    - adresse : Adresse
+  }
+  class Client {
+    - dateInscription : Date
+  }
+  class Employé {
+    - matricule : Identifiant
+    - dateEmbauche : Date
+  }
+  class Responsable {
+  }
+  class PermisConduire {
+    - numéroPermis : Identifiant
+    - dateDélivrance : Date
+    - dateExpiration : Date
+    - catégoriePermis : Texte
+  }
+}
+
+package "Parc automobile" {
+  class Catégorie {
+    - codeCatégorie : Identifiant
+    - libellé : Texte
+    - tarifJournalier : Montant
+    - description : Texte
+  }
+  class Véhicule {
+    - immatriculation : Immatriculation {id}
+    - marque : Texte
+    - modèle : Texte
+    - année : Année
+    - kilométrageActuel : Entier
+    - état : ÉtatVéhicule
+  }
+  class Maintenance {
+    - numéroMaintenance : Identifiant
+    - type : TypeMaintenance
+    - dateDébut : Date
+    - dateFinPrévue : Date
+    - dateFinRéelle : Date [0..1]
+    - description : Texte
+    - coût : Montant [0..1]
+  }
+  class OptionLocation {
+    - codeOption : Identifiant
+    - libellé : Texte
+    - tarifJournalier : Montant
+  }
+}
+
+package "Location" {
+  class Réservation {
+    - numéroRéservation : Identifiant
+    - dateCréation : DateHeure
+    - dateDébut : Date
+    - dateFin : Date
+    - statut : StatutRéservation
+    - montantPrévisionnel : Montant
+    - motifRefus : Texte [0..1]
+  }
+  class LigneOption {
+    - quantité : Entier
+    - tarifJournalierAppliqué : Montant
+  }
+  class Contrat {
+    - numéroContrat : Identifiant
+    - dateÉtablissement : DateHeure
+    - dateDébut : Date
+    - dateFinPrévue : Date
+    - kilométrageInitial : Entier
+    - niveauCarburantInitial : NiveauCarburant
+    - montantCaution : Montant
+    - cautionVersée : Booléen
+    - conditionsLocation : Texte
+    - statut : StatutContrat
+  }
+  class Retour {
+    - dateEffective : DateHeure
+    - kilométrageFinal : Entier
+    - niveauCarburantFinal : NiveauCarburant
+    - dommagesConstatés : Booléen
+    - descriptionDommages : Texte [0..1]
+  }
+}
+
+package "Facturation" {
+  class Facture {
+    - numéroFacture : Identifiant
+    - dateÉmission : Date
+    - montantLocation : Montant
+    - fraisRetard : Montant
+    - fraisDommages : Montant
+    - fraisCarburant : Montant
+    - montantTotal : Montant
+    - statut : StatutFacture
+    - soldeRestant : Montant {dérivé}
+  }
+  class Paiement {
+    - numéroPaiement : Identifiant
+    - datePaiement : DateHeure
+    - montant : Montant
+    - modePaiement : ModePaiement
+    - référenceTransaction : Texte [0..1]
+  }
+}
+
+package "Énumérations" #FEF9E7 {
+  enum ÉtatVéhicule {
+    DISPONIBLE
+    RÉSERVÉ
+    EN_LOCATION
+    EN_MAINTENANCE
+    HORS_SERVICE
+  }
+  enum StatutRéservation {
+    EN_ATTENTE
+    CONFIRMÉE
+    REFUSÉE
+    ANNULÉE
+    HONORÉE
+  }
+  enum StatutContrat {
+    EN_PRÉPARATION
+    ACTIF
+    CLÔTURÉ
+    ANNULÉ
+  }
+  enum StatutFacture {
+    ÉMISE
+    PARTIELLEMENT_RÉGLÉE
+    RÉGLÉE
+  }
+  enum ModePaiement {
+    ESPÈCES
+    CARTE
+    VIREMENT
+  }
+  enum NiveauCarburant {
+    VIDE
+    QUART
+    DEMI
+    TROIS_QUARTS
+    PLEIN
+  }
+  enum TypeMaintenance {
+    PRÉVENTIVE
+    CURATIVE
+    RÉPARATION
+  }
+}
+
+' ================== Héritage ==================
+Utilisateur <|-- Client
+Utilisateur <|-- Employé
+Employé <|-- Responsable
+
+' ================== Utilisateurs ==================
+Client "1" -- "0..1" PermisConduire : possède >
+
+' ================== Parc automobile ==================
+Catégorie "1" -- "0..*" Véhicule : classe >
+Véhicule "1" *-- "0..*" Maintenance : fait l'objet de >
+Responsable "1" -- "0..*" Maintenance : programme >
+
+' ================== Réservation ==================
+Client "1" -- "0..*" Réservation : effectue >
+Véhicule "1" -- "0..*" Réservation : est réservé par >
+Réservation "1" *-- "0..*" LigneOption : comporte >
+LigneOption "0..*" -- "1" OptionLocation : référence >
+
+' ================== Contrat ==================
+Réservation "1" -- "0..1" Contrat : donne lieu à >
+Client "1" -- "0..*" Contrat : conclut >
+Véhicule "1" -- "0..*" Contrat : est loué dans >
+Employé "1" -- "0..*" Contrat : établit >
+Contrat "1" *-- "0..1" Retour : est clôturé par >
+
+' ================== Facturation ==================
+Contrat "1" -- "0..1" Facture : donne lieu à >
+Facture "1" *-- "0..*" Paiement : est réglée par >
+
+' ================== Contraintes ==================
+note bottom of Réservation
+  {RG03} Un client peut effectuer plusieurs réservations.
+  {RG04} Deux réservations CONFIRMÉE d'un même véhicule ne se chevauchent pas.
+  {RG05} dateDébut < dateFin.
+  {RG07} Au plus un contrat par réservation : 0..1.
+  {RG14} Réservation ANNULÉE => aucun contrat.
+  La catégorie est dérivée du véhicule sélectionné.
+end note
+
+note right of Contrat
+  {RG08} Un contrat concerne exactement un client et un véhicule.
+  {RG09} Permis valide obligatoire : client.permis.dateExpiration > dateÉtablissement.
+  {RG11} Contrat CLÔTURÉ => exactement une facture.
+  {RG15} Pas deux contrats ACTIF simultanément pour un même véhicule.
+  Le contrat reprend le client et le véhicule de sa réservation.
+end note
+
+note right of Retour
+  {RG10} kilométrageFinal ≥ contrat.kilométrageInitial.
+  {RG13} dateEffective > contrat.dateFinPrévue => fraisRetard > 0.
+end note
+
+note bottom of Facture
+  montantTotal = montantLocation + fraisRetard + fraisDommages + fraisCarburant
+  soldeRestant = montantTotal − Σ paiements.montant (RG12)
+end note
+
+note bottom of PermisConduire
+  {RG09} permis valide à la date d'établissement du contrat.
+end note
+@enduml

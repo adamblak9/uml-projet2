@@ -1,0 +1,32 @@
+@startuml Q03b_dss_vehicule_indisponible
+!include style.iuml
+title Q3 – DSS : Véhicule indisponible
+autonumber
+skinparam sequenceMessageAlign center
+
+actor "Client" as Client
+participant ":Système" as Sys <<boîte noire>>
+
+Client -> Sys : demanderRéservation(idVéhicule, dateDébut, dateFin, options)
+activate Sys
+alt   créneau déjà réservé ou loué
+    Sys --> Client : demandeRefusée(motif = "Véhicule indisponible sur la période")
+else   véhicule en maintenance
+    Sys --> Client : demandeRefusée(motif = "Véhicule en maintenance")
+end
+deactivate Sys
+
+opt   alternative souhaitée
+    Client -> Sys : demanderAlternatives(catégorie, dateDébut, dateFin)
+    activate Sys
+    Sys --> Client : véhiculesAlternatifs(liste)
+    Client -> Sys : demanderRéservation(idVéhiculeAlternatif, dateDébut, dateFin, options)
+    Sys --> Client : montantPrévisionnel(montant)
+    deactivate Sys
+end
+
+note over Client, Sys
+  Aucune réservation n'est créée pour le véhicule indisponible (RG04, RG06).
+  La demande sur un véhicule alternatif se poursuit comme dans le DSS « Réservation réussie ».
+end note
+@enduml

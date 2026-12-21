@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block titre %}Véhicules{% endblock %}
+{% block contenu %}
+<div class="entete-page">
+  <div>
+    <div class="fil">Parc automobile / Véhicules</div>
+    <h1>Parc automobile</h1>
+    <p class="sous-titre">{{ vehicules|length }} véhicule(s) affiché(s) sur {{ total }}. Immatriculation unique (RG01), une seule catégorie par véhicule (RG02).</p>
+  </div>
+  <a class="btn btn-or" href="{{ url_for('parc.vehicule_nouveau') }}">Ajouter un véhicule</a>
+</div>
+
+<form method="get" action="{{ url_for('parc.vehicules') }}" class="filtres">
+  <div class="champ-filtre">
+    <label for="etat">État</label>
+    <select id="etat" name="etat">
+      <option value="">Tous les états</option>
+      {% for e in etats %}<option value="{{ e.value }}" {{ 'selected' if etat_filtre == e.value else '' }}>{{ e.label }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="champ-filtre">
+    <label for="categorie">Catégorie</label>
+    <select id="categorie" name="categorie">
+      <option value="">Toutes les catégories</option>
+      {% for c in categories %}<option value="{{ c.id }}" {{ 'selected' if categorie_filtre == c.id|string else '' }}>{{ c.libelle }} — {{ c.tarif_journalier|dh }}/j</option>{% endfor %}
+    </select>
+  </div>
+  <button class="btn btn-secondaire" type="submit">Filtrer</button>
+  <a class="btn btn-secondaire" href="{{ url_for('parc.vehicules') }}">Réinitialiser</a>
+</form>
+
+<div class="carte">
+  {% if vehicules %}
+  <div class="tableau-carte">
+    <table class="tableau">
+      <thead><tr><th>Immatriculation</th><th>Véhicule</th><th>Année</th><th>Catégorie</th><th class="droite">Kilométrage</th><th>État</th><th>Actions</th></tr></thead>
+      <tbody>
+      {% for v in vehicules %}
+        <tr>
+          <td class="numero">{{ v.immatriculation }}</td>
+          <td><strong>{{ v.marque }} {{ v.modele }}</strong></td>
+          <td>{{ v.annee }}</td>
+          <td>{% if v.categorie %}<span class="etiquette">{{ v.categorie.code }}</span> {{ v.categorie.libelle }}<br><span class="faible">{{ v.categorie.tarif_journalier|dh }}/jour</span>{% else %}—{% endif %}</td>
+          <td class="droite">{{ '{:,}'.format(v.kilometrage_actuel).replace(',', ' ') }} km</td>
+          <td><span class="badge {{ v.etat.value|badge }}">{{ v.etat.label }}</span></td>
+          <td>
+            <div class="actions-cell">
+              <a class="btn btn-secondaire btn-petit" href="{{ url_for('parc.vehicule_modifier', vehicule_id=v.id) }}">Modifier</a>
+              <form method="post" action="{{ url_for('parc.vehicule_retirer', vehicule_id=v.id) }}" onsubmit="return confirm('Retirer le véhicule {{ v.immatriculation }} du parc ? S\'il possède un historique, il passera à l\'état Hors service.');">
+                <button class="btn btn-danger btn-petit" type="submit">Retirer</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    <div class="vide">Aucun véhicule ne correspond à ces critères.</div>
+  {% endif %}
+</div>
+{% endblock %}

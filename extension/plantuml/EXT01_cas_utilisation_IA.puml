@@ -1,0 +1,84 @@
+@startuml EXT01_cas_utilisation_IA
+!include ../../plantuml/style.iuml
+title Extension IA – Cas d'utilisation de la plateforme intelligente
+
+left to right direction
+skinparam usecase {
+  BackgroundColor #F5EEF8
+  BorderColor #7D3C98
+  ArrowColor #2C3E50
+}
+skinparam actor {
+  BackgroundColor #FEF9E7
+  BorderColor #B7950B
+}
+
+actor "Client" as Client
+actor "Responsable" as Responsable
+actor "Data Scientist\n(nouveau rôle)" as DS
+actor "Service IA" as SIA <<secondaire>>
+
+rectangle "Plateforme intelligente (extension du système de location)" {
+  usecase "Estimer la demande future\n(UC-IA1)" as UC1
+  usecase "Obtenir une proposition\ntarifaire (UC-IA2)" as UC2
+  usecase "Appliquer un tarif\ndynamique à la réservation" as UC2b
+  usecase "Valider une proposition\ntarifaire (RG16)" as UCV
+  usecase "Vérifier les bornes\ntarifaires (RG16)" as UCB
+  usecase "Recommander un véhicule\n(UC-IA3)" as UC3
+  usecase "Planifier la maintenance\nprédictive (UC-IA4)" as UC4
+  usecase "Estimer le risque\nde panne (UC-IA5)" as UC5
+  usecase "Entraîner et évaluer\nun modèle (UC-IA6)" as UC6
+  usecase "Surveiller modèles\net données (UC-IA7)" as UC7
+  usecase "Consulter les données\nhistoriques" as UC0
+  usecase "S'authentifier\n(cas existant Q1)" as UCA <<existant>>
+  usecase "Réserver un véhicule\n(cas existant Q1)" as UCR <<existant>>
+  usecase "Programmer une maintenance\n(cas existant Q1)" as UCM <<existant>>
+  usecase "Vérifier la disponibilité\ndu véhicule (cas existant Q1)" as UCD <<existant>>
+}
+
+' ---------- Acteurs principaux ----------
+Client --> UC2
+Client --> UC3
+Responsable --> UC1
+Responsable --> UCV
+Responsable --> UC4
+DS --> UC6
+DS --> UC7
+
+' ---------- Acteur secondaire ----------
+UC1 --> SIA
+UC5 --> SIA
+UC6 --> SIA
+
+' ---------- Relations entre cas d'utilisation ----------
+UC2 ..> UC1 : <<include>>
+UC2 ..> UCB : <<include>>
+UC2b ..> UCV : <<include>>
+UC2b ..> UCR : <<extend>>
+UCV ..> UCB : <<include>>
+UC3 ..> UCR : <<extend>>
+UC3 ..> UCD : <<include>>
+UC4 ..> UC5 : <<include>>
+UC4 ..> UC0 : <<include>>
+UC4 ..> UCM : <<extend>>
+UC1 ..> UC0 : <<include>>
+UC6 ..> UC0 : <<include>>
+UC6 ..> UCA : <<include>>
+UC7 ..> UC6 : <<extend>>
+UC2 ..> UCA : <<include>>
+UC3 ..> UCA : <<include>>
+
+note bottom of UC2b
+  Le tarif dynamique est une proposition
+  bornée (RG16), tracée (RG18) et validée
+  par le responsable avant application.
+  En cas d'indisponibilité du service IA,
+  le tarif de base de la catégorie s'applique.
+end note
+
+note bottom of UC4
+  {RG17} Le score de risque est une aide
+  à la décision : la programmation de la
+  maintenance reste une décision humaine.
+end note
+@enduml

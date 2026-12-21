@@ -1,0 +1,56 @@
+@startuml EXT06_seq_conception_tarification_resa
+!include ../../plantuml/style.iuml
+title Extension IA – Séquence de conception : tarification dynamique et réservation (ECB)
+autonumber
+skinparam sequenceMessageAlign center
+skinparam sequenceGroupBodyBackgroundColor #F8FBFD
+
+actor "Client" as Client
+boundary ":IHMRéservation" as IHM
+control ":CtrlRéservation" as CR
+control ":CtrlTarificationIA" as CT
+participant ":AdaptateurServiceIA" as AD <<adaptateur>>
+boundary ":ServiceIA" as SIA <<externe>>
+entity ":Réservation" as Res
+entity ":RéservationRepository" as RRepo
+
+Client -> IHM : consulterOffre(catégorie, dateDébut, dateFin, idClient)
+IHM -> CR : consulterOffre(catégorie, dateDébut, dateFin, idClient)
+CR -> CT : obtenirTarif(catégorie, dateDébut, dateFin)
+activate CT
+
+alt   service IA indisponible
+    CT --> CR : repli(tarifBase, sans recommandation)
+else   service IA disponible
+    CT -> AD : obtenirPropositionTarifaire(catégorie, période)
+    AD -> SIA : POST /previsions + /tarifs
+    SIA --> AD : prévision, tarifProposé(coef, tarif, justification)
+    AD --> CT : propositionTarifaire
+    CT -> CT : vérifierBornes(tarifBase, coefficient) (RG16)
+    CT --> CR : propositionTarifaire(tarifRetenu, justification)
+    CR -> AD : recommanderVéhicules(idClient, catégorie, période)
+    AD -> SIA : POST /recommandations
+    SIA --> AD : classement(véhicules, scores, explications)
+    AD --> CR : recommandations
+    CR --> IHM : offre(tarifRetenu, recommandations)
+end
+deactivate CT
+IHM --> Client : afficherOffre(tarifRetenu, recommandations)
+
+Client -> IHM : demanderRéservation(idVéhicule, dates, options, idProposition)
+IHM -> CR : demanderRéservation(idClient, idVéhicule, dates, options, idProposition)
+CR -> CR : vérifierDisponibilité(véhicule, dates)
+CR -> Res : créer(idClient, véhicule, dates, tarifJournalierAppliqué, coefficientTarifaire)
+activate Res
+Res --> CR : réservation
+deactivate Res
+CR -> RRepo : sauvegarder(réservation)
+CR --> IHM : réservation, montantPrévisionnel
+IHM --> Client : afficherConfirmation(réfRéservation, montantPrévisionnel, tarifAppliqué)
+
+note over CR, SIA
+  {RG16} Coefficient borné et proposition validée avant application ; {RG18} modèle et version historisés.
+  {BNF13} L'adaptateur applique un délai maximal et un disjoncteur : en cas d'échec, la branche
+  « IA indisponible » s'applique (tarif de base) et la réservation n'est jamais bloquée.
+end note
+@enduml

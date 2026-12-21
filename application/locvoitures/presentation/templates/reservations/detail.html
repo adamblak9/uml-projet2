@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block titre %}Réservation {{ reservation.numero }}{% endblock %}
+{% block contenu %}
+<div class="entete-page">
+  <div>
+    <div class="fil"><a href="{{ url_for('reservations.liste') }}">Réservations</a> / {{ reservation.numero }}</div>
+    <h1>Réservation <span class="numero">{{ reservation.numero }}</span></h1>
+    <p class="sous-titre">Créée le {{ reservation.date_creation|datetimefr }}</p>
+  </div>
+  <span class="badge {{ reservation.statut|badge }}" style="font-size:0.92rem;padding:0.35rem 0.8rem">{{ reservation.statut.label }}</span>
+</div>
+
+<div class="deux-colonnes">
+  <div class="colonne">
+    <div class="carte">
+      <div class="carte-entete"><h2>Détail de la demande</h2></div>
+      <dl class="fiche">
+        <dt>Client</dt>
+        <dd>{% if reservation.client %}<strong>{{ reservation.client.nom_complet }}</strong> · {{ reservation.client.email }}{% if reservation.client.telephone %} · {{ reservation.client.telephone }}{% endif %}{% else %}—{% endif %}</dd>
+        <dt>Véhicule</dt>
+        <dd>{% if reservation.vehicule %}<strong>{{ reservation.vehicule.marque }} {{ reservation.vehicule.modele }}</strong> ({{ reservation.vehicule.immatriculation }}) · {{ reservation.vehicule.categorie.libelle if reservation.vehicule.categorie else '—' }}{% else %}—{% endif %}</dd>
+        <dt>Période</dt>
+        <dd>{{ reservation.date_debut|datefr }} → {{ reservation.date_fin|datefr }} <span class="petit">({{ reservation.nombre_jours }} jour(s))</span></dd>
+        <dt>Tarif de base</dt>
+        <dd>
+          {% if reservation.vehicule and reservation.vehicule.categorie %}
+            {{ reservation.vehicule.categorie.tarif_journalier|dh }} × {{ reservation.nombre_jours }} jour(s) = <strong>{{ (reservation.vehicule.categorie.tarif_journalier * reservation.nombre_jours)|dh }}</strong>
+          {% else %}—{% endif %}
+        </dd>
+        <dt>Options</dt>
+        <dd>
+          {% if reservation.lignes %}
+            {% for l in reservation.lignes %}
+              {{ l.libelle }} × {{ l.quantite }} ({{ l.tarif_journalier_applique|dh }}/jour × {{ reservation.nombre_jours }} j = {{ (l.tarif_journalier_applique * l.quantite * reservation.nombre_jours)|dh }}){% if not loop.last %}<br>{% endif %}
+            {% endfor %}
+          {% else %}Aucune option{% endif %}
+        </dd>
+        <dt>Montant prévisionnel</dt>
+        <dd><strong style="font-size:1.08rem">{{ reservation.montant_previsionnel|dh }}</strong></dd>
+        {% if reservation.motif_refus %}
+        <dt>Motif du refus</dt>
+        <dd>{{ reservation.motif_refus }}</dd>
+        {% endif %}
+      </dl>
+    </div>
+
+    {% if reservation.statut.value == 'EN_ATTENTE' and staff %}
+    <div class="carte carte-neuve">
+      <h2 class="section">Traiter la demande</h2>
+      <p class="petit">La confirmation vérifie que le véhicule est disponible sur la période : ni maintenance (RG06), ni réservation confirmée chevauchante (RG04), ni contrat actif chevauchant (RG15).</p>
+      <div class="grille grille-2">
+        <form method="post" action="{{ url_for('reservations.confirmer', reservation_id=reservation.id) }}">
+          <button class="btn btn-vert btn-large" type="submit">Confirmer la réservation</button>
+        </form>
+        <form method="post" action="{{ url_for('reservations.refuser', reservation_id=reservation.id) }}" class="formulaire">
+          <div class="champ" style="margin-bottom:0.4rem">
+            <label for="motif">Motif du refus</label>
+            <input type="text" id="motif" name="motif" maxlength="500" placeholder="ex. véhicule indisponible sur la période">
+          </div>
+          <button class="btn btn-danger btn-large" type="submit">Refuser la demande</button>
+        </form>
+      </div>
+    </div>
+    {% endif %}
+
+    {% if can_cancel %}
+    <div class="carte">
+      <div class="carte-entete"><h2>Annulation</h2></div>
+      <p class="petit">Une réservation peut être annulée tant qu'aucun contrat n'a été établi (RG14). Le véhicule redevient disponible s'il n'a plus de réservation confirmée.</p>
+      <form method="post" action="{{ url_for('reservations.annuler', reservation_id=reservation.id) }}" onsubmit="return confirm('Annuler définitivement la réservation {{ reservation.numero }} ?');">
+        <button class="btn btn-danger" type="submit">Annuler la réservation</button>
+      </form>
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="colonne">
+    <div class="carte">
+      <h2 class="section">Suite du processus</h2>
+      {% if contrat %}
+        <div class="encart encart-vert" style="margin-bottom:0.8rem">
+          Cette réservation a donné lieu au contrat <strong class="numero">{{ contrat.numero }}</strong> ({{ contrat.statut.label }}) le {{ contrat.date_etablissement|datetimefr }}.
+        </div>
+        <a class="btn" href="{{ url_for('contrats.detail', contrat_id=contrat.id) }}">Ouvrir le contrat</a>
+        {% if contrat.facture %}<a class="btn btn-secondaire" href="{{ url_for('factures.detail', facture_id=contrat.facture.id) }}">Voir la facture</a>{% endif %}
+      {% elif reservation.statut.value == 'CONFIRMEE' %}
+        {% if staff %}
+          <p class="petit">La réservation est confirmée : établissez le contrat au moment de la remise des clés (permis valide obligatoire, RG09).</p>
+          <a class="btn btn-or" href="{{ url_for('contrats.nouveau', reservation_id=reservation.id) }}">Établir le contrat</a>
+        {% else %}
+          <p class="petit">Votre réservation est confirmée. Présentez-vous à l'agence avec votre permis de conduire valide et une pièce d'identité pour établir le contrat de location.</p>
+          {% if reservation.client and not reservation.client.permis %}
+            <div class="encart encart-rouge">Aucun permis n'est enregistré sur votre profil : <a href="{{ url_for('principal.profil') }}">ajoutez-le dès maintenant</a>.</div>
+          {% elif reservation.client and reservation.client.permis.date_expiration <= aujourd_hui %}
+            <div class="encart encart-rouge">Votre permis est expiré : <a href="{{ url_for('principal.profil') }}">mettez-le à jour</a> pour permettre l'établissement du contrat (RG09).</div>
+          {% endif %}
+        {% endif %}
+      {% elif reservation.statut.value == 'EN_ATTENTE' %}
+        <div class="encart">En attente de traitement par un employé de l'agence.</div>
+      {% elif reservation.statut.value == 'REFUSEE' %}
+        <div class="encart encart-rouge">Demande refusée{% if reservation.motif_refus %} : {{ reservation.motif_refus }}{% endif %}.</div>
+      {% elif reservation.statut.value == 'ANNULEE' %}
+        <div class="encart">Réservation annulée.</div>
+      {% elif reservation.statut.value == 'HONOREE' %}
+        <div class="encart encart-vert">Réservation honorée.</div>
+      {% endif %}
+    </div>
+
+    <div class="carte">
+      <h2 class="section">Rappel des règles</h2>
+      <ul class="petit" style="margin:0;padding-left:1.1rem">
+        <li><strong>RG04</strong> : deux réservations confirmées d'un même véhicule ne peuvent pas se chevaucher.</li>
+        <li><strong>RG06</strong> : pas de location pendant une maintenance.</li>
+        <li><strong>RG07</strong> : au plus un contrat par réservation, et seulement si elle est confirmée.</li>
+        <li><strong>RG14</strong> : une réservation annulée ne peut plus donner lieu à un contrat.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,37 @@
+@startuml Q07d_etats_facture
+!include style.iuml
+title Q7 – Machine à états : Facture
+hide empty description
+skinparam state {
+  BackgroundColor #EAF2F8
+  BorderColor #2874A6
+  ArrowColor #2C3E50
+  ArrowFontSize 11
+  StartColor #1F618D
+  EndColor #1F618D
+  FontSize 12
+}
+
+state "Émise (non réglée)" as Emise
+state "Partiellement réglée" as Partielle
+state "Réglée" as Reglee
+
+[*] --> Emise : génération de la facture [contrat clôturé] / calculer montantTotal, soldeRestant = montantTotal
+
+Emise --> Partielle : paiement enregistré [0 < montant < soldeRestant] / soldeRestant = soldeRestant − montant
+Emise --> Reglee : paiement enregistré [montant ≥ soldeRestant] / soldeRestant = 0
+Partielle --> Partielle : paiement enregistré [montant < soldeRestant] / soldeRestant = soldeRestant − montant
+Partielle --> Reglee : paiement enregistré [montant ≥ soldeRestant] / soldeRestant = 0
+Reglee --> [*]
+
+note right of Partielle
+  {RG12} Une facture peut être réglée
+  en plusieurs paiements.
+  Exemple : 1 000 DH puis 500 DH
+  pour une facture de 1 500 DH.
+end note
+
+note bottom of Reglee
+  soldeRestant = 0 : la facture est soldée.
+end note
+@enduml

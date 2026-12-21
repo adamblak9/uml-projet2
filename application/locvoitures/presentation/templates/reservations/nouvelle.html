@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block titre %}Nouvelle réservation{% endblock %}
+{% block contenu %}
+<div class="entete-page">
+  <div>
+    <div class="fil"><a href="{{ url_for('reservations.liste') }}">Réservations</a> / Nouvelle demande</div>
+    <h1>Nouvelle réservation</h1>
+    <p class="sous-titre">La demande est créée <strong>en attente</strong> : un employé doit la confirmer (BF02, BF03). Une demande en attente ne bloque pas le créneau (H2).</p>
+  </div>
+</div>
+
+<div class="deux-colonnes">
+  <div class="carte">
+    <form method="post" action="{{ url_for('reservations.nouvelle') }}" class="formulaire">
+      {% if staff %}
+      <div class="champ">
+        <label for="client_id">Client *</label>
+        <select id="client_id" name="client_id" required>
+          <option value="">— Choisir un client —</option>
+          {% for c in clients %}
+            <option value="{{ c.id }}" {{ 'selected' if valeurs.client_id == c.id|string else '' }}>{{ c.nom_complet }} — {{ c.email }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      {% else %}
+      <input type="hidden" name="client_id" value="{{ utilisateur.id }}">
+      <div class="encart encart-bleu" style="margin-bottom:0.9rem">Réservation au nom de <strong>{{ utilisateur.nom_complet }}</strong> ({{ utilisateur.email }}).</div>
+      {% endif %}
+
+      <div class="champ">
+        <label for="vehicule_id">Véhicule *</label>
+        <select id="vehicule_id" name="vehicule_id" required>
+          <option value="">— Choisir un véhicule —</option>
+          {% for v in vehicules %}
+            <option value="{{ v.id }}" {{ 'selected' if valeurs.vehicule_id == v.id|string else '' }}>
+              {{ v.immatriculation }} — {{ v.marque }} {{ v.modele }} · {{ v.categorie.libelle if v.categorie else '?' }} ({{ v.categorie.tarif_journalier|dh if v.categorie else '—' }}/jour) · {{ v.etat.label }}
+            </option>
+          {% endfor %}
+        </select>
+        <div class="aide">Les véhicules hors service, en maintenance ou en location sur la période seront refusés à l'enregistrement.</div>
+      </div>
+
+      <div class="rangee">
+        <div class="champ">
+          <label for="date_debut">Date de début *</label>
+          <input type="date" id="date_debut" name="date_debut" value="{{ valeurs.date_debut }}" required>
+        </div>
+        <div class="champ">
+          <label for="date_fin">Date de fin *</label>
+          <input type="date" id="date_fin" name="date_fin" value="{{ valeurs.date_fin }}" required>
+        </div>
+      </div>
+
+      <div class="champ">
+        <label>Options de location</label>
+        {% if options %}
+          {% for o in options %}
+          <div class="case" style="margin-bottom:0.35rem">
+            <input type="checkbox" id="option_{{ o.id }}" name="option_{{ o.id }}" value="1" {{ 'checked' if valeurs.options.get(o.id|string) else '' }}>
+            <label for="option_{{ o.id }}">{{ o.libelle }} <span class="petit">({{ o.code }} · +{{ o.tarif_journalier|dh }} par jour)</span></label>
+          </div>
+          {% endfor %}
+        {% else %}
+          <span class="petit">Aucune option disponible.</span>
+        {% endif %}
+      </div>
+
+      <div class="actions">
+        <button class="btn" type="submit">Enregistrer la demande</button>
+        <a class="btn btn-secondaire" href="{{ url_for('reservations.disponibilites') }}">Vérifier les disponibilités</a>
+      </div>
+    </form>
+  </div>
+
+  <div class="colonne">
+    <div class="carte">
+      <h2 class="section">Barème de calcul (H4, H5)</h2>
+      <p class="petit">Montant prévisionnel = <strong>tarif journalier de la catégorie × nombre de jours</strong> + Σ(<strong>tarif option × quantité × nombre de jours</strong>).</p>
+      <p class="petit">Le nombre de jours facturés est la différence entre la date de fin et la date de début (nombre de nuits).</p>
+      <p class="petit">Exemple du dossier : Toyota Yaris (Économique, 300 DH/jour) du 10/01/2027 au 15/01/2027 = 5 jours × 300 = 1 500 DH.</p>
+    </div>
+    <div class="carte">
+      <h2 class="section">États possibles ensuite</h2>
+      <ul class="petit" style="margin:0;padding-left:1.1rem">
+        <li><strong>En attente</strong> : demande créée, en cours d'examen par l'agence.</li>
+        <li><strong>Confirmée</strong> : le véhicule est réservé sur le créneau.</li>
+        <li><strong>Refusée</strong> : motif conservé et affiché dans le détail.</li>
+        <li><strong>Annulée</strong> : annulation possible avant l'établissement du contrat (RG14).</li>
+        <li><strong>Honorée</strong> : la réservation a donné lieu à un contrat (RG07).</li>
+      </ul>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,92 @@
+@startuml EXT07_composants_IA
+!include ../../plantuml/style.iuml
+title Extension IA – Diagramme de composants de la plateforme intelligente
+
+skinparam component {
+  BackgroundColor #F5EEF8
+  BorderColor #7D3C98
+  ArrowColor #2C3E50
+  FontSize 11
+}
+skinparam interface {
+  BackgroundColor #FEF9E7
+  BorderColor #B7950B
+}
+skinparam database {
+  BackgroundColor #F3FBF7
+  BorderColor #1E8449
+}
+skinparam nodesep 22
+skinparam ranksep 48
+
+package "Cœur existant (Q10)" #F4F9FD {
+  component "IHM Web\n(Présentation)" as IHM
+  component "Contrôleurs applicatifs\n(Application)" as CTRL {
+    component "CtrlRéservation" as K_Res
+    component "CtrlTarificationIA" as K_Tar
+    component "CtrlRecommandation" as K_Rec
+    component "CtrlMaintenancePrédictive" as K_Mnt
+    component "CtrlMLOps" as K_ML
+  }
+  component "Domaine métier\n(Entités + services)" as DOM
+  component "Accès aux données\n(Repositories)" as DAO
+  database "SGBD relationnel\n(opérationnel)" as DB
+}
+
+package "Extension IA – plan transversal" #F5EEF8 {
+  component "Adaptateur Service IA\n(timeout, disjoncteur, repli)" as ADP <<adaptateur>>
+  component "Service de prédiction\n& tarification" as S_Pred
+  component "Service de\nrecommandation" as S_Rec
+  component "Service de maintenance\nprédictive" as S_Mnt
+  component "Feature Store /\nEntrepôt de données" as FS
+  component "Registre de modèles\n& pipeline MLOps" as MLOps
+  component "ETL / CDC" as ETL
+}
+
+interface "ITarificationDynamique" as ITar
+interface "IRecommandationVéhicules" as IRec
+interface "IMaintenancePrédictive" as IMnt
+interface "IPrédictionDemande" as IPrev
+interface "IRegistreModèles" as IReg
+
+' ---------- Cœur existant ----------
+IHM ..> K_Res : <<use>>
+CTRL ..> DOM : <<use>>
+DAO --> DB : SQL / JDBC
+CTRL ..> IReg : <<use>>
+
+' ---------- Ports IA appelés par les contrôleurs ----------
+K_Res ..> K_Tar : <<use>>
+K_Tar ..> ITar : <<use>>
+K_Tar ..> IPrev : <<use>>
+K_Rec ..> IRec : <<use>>
+K_Mnt ..> IMnt : <<use>>
+
+' ---------- Adaptateur : implémente les ports, appelle les services ----------
+ADP ..|> ITar
+ADP ..|> IRec
+ADP ..|> IMnt
+ADP ..|> IPrev
+ADP --> S_Pred : HTTPS / JSON
+ADP --> S_Rec : HTTPS / JSON
+ADP --> S_Mnt : HTTPS / JSON
+
+' ---------- Services IA ----------
+S_Pred ..> FS : variables d'entrée
+S_Rec ..> FS : variables d'entrée
+S_Mnt ..> FS : variables d'entrée
+S_Pred ..> MLOps : modèle EN_PRODUCTION
+S_Rec ..> MLOps : modèle EN_PRODUCTION
+S_Mnt ..> MLOps : modèle EN_PRODUCTION
+MLOps ..> IReg : expose
+MLOps --> FS : données d'entraînement
+DB ..> ETL : flux CDC / réplica
+ETL --> FS : alimente
+
+note bottom of ADP
+  Le domaine et les contrôleurs ne dépendent que des interfaces (ITarificationDynamique,
+  IRecommandationVéhicules, IMaintenancePrédictive, IPrédictionDemande). Si un service IA
+  ne répond pas dans le délai imparti, l'adaptateur applique le repli : tarif de base,
+  aucune recommandation (dégradation contrôlée, BNF13).
+end note
+@enduml

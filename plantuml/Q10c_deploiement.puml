@@ -1,0 +1,56 @@
+@startuml Q10c_deploiement
+!include style.iuml
+title Q10 – Diagramme de déploiement
+
+skinparam node {
+  BackgroundColor #F4F9FD
+  BorderColor #2874A6
+  FontSize 12
+}
+skinparam artifact {
+  BackgroundColor #FEF9E7
+  BorderColor #B7950B
+}
+skinparam database {
+  BackgroundColor #F3FBF7
+  BorderColor #1E8449
+}
+skinparam cloud {
+  BackgroundColor #F5EEF8
+  BorderColor #7D3C98
+}
+
+node "Poste client\n(navigateur Web)" as ClientNode <<device>> {
+  artifact "Application Web (SPA)\nIHM Réservation / Paiement" as SPA_Client
+}
+
+node "Poste interne agence\n(Employé / Responsable)" as StaffNode <<device>> {
+  artifact "Application Web (SPA)\nIHM Contrat / Retour / Tableau de bord" as SPA_Staff
+}
+
+node "Serveur d'application" as AppNode <<device>> {
+  node "Environnement d'exécution\n(serveur Web / conteneur d'applications)" as Runtime <<execution environment>> {
+    artifact "Application de gestion de location\nAPI REST + logique métier (contrôleurs, domaine)" as AppArt
+  }
+}
+
+node "Serveur de base de données" as DBServer <<device>> {
+  database "SGBD relationnel\n(PostgreSQL / MySQL)" as DB
+}
+
+cloud "Passerelle bancaire" as Bank <<système externe>> {
+  artifact "API de paiement" as BankAPI
+}
+
+' ---------- Liens de communication ----------
+ClientNode --> AppNode : HTTPS / TLS\n(REST, JSON)
+StaffNode --> AppNode : HTTPS / TLS\n(REST, JSON)
+Runtime --> DBServer : TCP/IP\n(SQL, port 5432 / 3306)
+AppNode --> BankAPI : HTTPS\n(autorisation de paiement)
+
+note bottom of AppNode
+  L'application est déployée en trois couches :
+  présentation (SPA), application + domaine (serveur applicatif),
+  accès aux données (repositories + SGBD).
+end note
+@enduml

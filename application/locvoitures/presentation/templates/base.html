@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titre %}LocVoitures{% endblock %} · LocVoitures</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header class="barre">
+  <a class="marque" href="{{ url_for('principal.index') }}">Loc<span>Voitures</span></a>
+  {% if utilisateur %}
+  <nav class="navigation" aria-label="Navigation principale">
+    {% if utilisateur.role.value == 'CLIENT' %}
+      <a href="{{ url_for('principal.espace_client') }}">Mon espace</a>
+      <a href="{{ url_for('reservations.disponibilites') }}">Disponibilités</a>
+      <a href="{{ url_for('reservations.nouvelle') }}">Réserver</a>
+      <a href="{{ url_for('reservations.liste') }}">Mes réservations</a>
+      <a href="{{ url_for('contrats.liste') }}">Mes contrats</a>
+      <a href="{{ url_for('factures.liste') }}">Mes factures</a>
+    {% elif utilisateur.role.value == 'EMPLOYE' %}
+      <a href="{{ url_for('principal.tableau_employe') }}">Tableau de bord</a>
+      <a href="{{ url_for('reservations.liste') }}">Réservations</a>
+      <a href="{{ url_for('contrats.liste') }}">Contrats</a>
+      <a href="{{ url_for('factures.liste') }}">Factures</a>
+      <a href="{{ url_for('reservations.disponibilites') }}">Disponibilités</a>
+    {% else %}
+      <a href="{{ url_for('principal.tableau_responsable') }}">Tableau de bord</a>
+      <a href="{{ url_for('parc.vehicules') }}">Véhicules</a>
+      <a href="{{ url_for('parc.categories') }}">Catégories</a>
+      <a href="{{ url_for('parc.options') }}">Options</a>
+      <a href="{{ url_for('parc.maintenances') }}">Maintenance</a>
+      <a href="{{ url_for('reservations.liste') }}">Réservations</a>
+      <a href="{{ url_for('contrats.liste') }}">Contrats</a>
+      <a href="{{ url_for('factures.liste') }}">Factures</a>
+    {% endif %}
+  </nav>
+  <div class="compte">
+    <a class="avatar" href="{{ url_for('principal.profil') }}" title="Mon profil">{{ utilisateur|initiales }}</a>
+    <div class="compte-infos">
+      <strong>{{ utilisateur.prenom }} {{ utilisateur.nom }}</strong>
+      <span>{{ utilisateur.role.label }}</span>
+    </div>
+    <form method="post" action="{{ url_for('auth.deconnexion') }}">
+      <button class="lien-btn" type="submit">Déconnexion</button>
+    </form>
+  </div>
+  {% endif %}
+</header>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+  <div class="messages" role="status">
+    {% for categorie, message in messages %}
+      <div class="message {{ categorie }}">{{ message }}</div>
+    {% endfor %}
+  </div>
+  {% endif %}
+{% endwith %}
+
+<main class="contenu">
+  {% block contenu %}{% endblock %}
+</main>
+
+<footer class="pied">
+  <span>LocVoitures — application de démonstration (bonus du mini-projet UML 2) · {{ annee_courante }}</span>
+  <span>Flask · SQLAlchemy · SQLite — patron BCE, 3 couches + infrastructure</span>
+</footer>
+{% block scripts %}{% endblock %}
+</body>
+</html>

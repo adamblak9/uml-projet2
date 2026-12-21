@@ -1,0 +1,46 @@
+@startuml Q03c_dss_etablissement_contrat
+!include style.iuml
+title Q3 – DSS : Établissement du contrat
+autonumber
+skinparam sequenceMessageAlign center
+
+actor "Employé" as Employe
+actor "Client" as Client
+participant ":Système" as Sys <<boîte noire>>
+
+Employe -> Sys : rechercherRéservation(réfRéservation)
+activate Sys
+Sys --> Employe : réservationConfirmée(détailsRéservation)
+deactivate Sys
+
+Employe -> Sys : vérifierPermis(idClient)
+activate Sys
+Sys --> Employe : permisValide(permis)
+deactivate Sys
+
+alt   permis et réservation valides
+    Employe -> Sys : établirContrat(réfRéservation, kilométrageInitial, carburantInitial, caution, conditions)
+    activate Sys
+    Sys --> Employe : contrat(numContrat, montantCaution)
+    deactivate Sys
+
+    Client -> Sys : signerContrat(numContrat)
+    activate Sys
+    Sys --> Client : contratSigné(numContrat)
+    deactivate Sys
+
+    Employe -> Sys : enregistrerCaution(numContrat, montantCaution, modePaiement)
+    activate Sys
+    Sys --> Employe : cautionEnregistrée(numContrat, reçu)
+    Sys --> Client : véhiculeRemis(numContrat, véhicule)
+    deactivate Sys
+else   permis ou réservation invalide
+    Sys --> Employe : refusÉtablissement(motif)
+    Employe --> Client : contratNonÉtabli(motif)
+end
+
+note over Client, Sys
+  La remise du véhicule n'a lieu qu'après signature du contrat et versement de la caution.
+  Contraintes : RG07, RG08, RG09, RG14, RG15.
+end note
+@enduml

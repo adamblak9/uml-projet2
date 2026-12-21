@@ -1,0 +1,98 @@
+@startuml Q01a_cas_utilisation_global
+!include style.iuml
+title Q1 – Diagramme global des cas d'utilisation\nSystème de gestion d'une agence de location de voitures
+
+left to right direction
+skinparam usecase {
+  BackgroundColor #EAF2F8
+  BorderColor #2874A6
+  ArrowColor #2C3E50
+}
+
+actor "Utilisateur" as Utilisateur <<abstrait>>
+actor "Client" as Client
+actor "Employé" as Employe
+actor "Responsable" as Responsable
+actor "Passerelle de\npaiement" as Passerelle <<secondaire>>
+
+Utilisateur <|-- Client
+Utilisateur <|-- Employe
+Employe <|-- Responsable
+
+rectangle "Système de gestion de location de voitures" {
+  usecase "S'inscrire" as UC_Inscription
+  usecase "S'authentifier" as UC_Auth
+  usecase "Consulter les disponibilités" as UC_Dispo
+  usecase "Réserver un véhicule" as UC_Reserver
+  usecase "Annuler une réservation" as UC_Annuler
+  usecase "Gérer son profil" as UC_Profil
+  usecase "Enregistrer son permis\nde conduire" as UC_Permis
+  usecase "Consulter l'historique\ndes locations" as UC_Historique
+  usecase "Signer le contrat de location" as UC_Signer
+  usecase "Régler une facture" as UC_Regler
+  usecase "Payer par carte" as UC_Carte
+
+  usecase "Traiter une demande\nde réservation" as UC_Traiter
+  usecase "Accepter une réservation" as UC_Accepter
+  usecase "Refuser une réservation" as UC_Refuser
+  usecase "Établir un contrat de location" as UC_Contrat
+  usecase "Vérifier identité, permis\net réservation" as UC_Verif
+  usecase "Remettre le véhicule" as UC_Remise
+  usecase "Restituer un véhicule" as UC_Retour
+  usecase "Enregistrer un paiement" as UC_Paiement
+  usecase "Consulter les locations\nen cours" as UC_LocEnCours
+
+  usecase "Gérer les véhicules" as UC_GererVeh
+  usecase "Ajouter un véhicule" as UC_AjouterVeh
+  usecase "Modifier un véhicule" as UC_ModifierVeh
+  usecase "Retirer un véhicule" as UC_RetirerVeh
+  usecase "Gérer les catégories\net tarifs" as UC_Cat
+  usecase "Programmer une maintenance" as UC_Maint
+  usecase "Consulter le tableau de bord" as UC_Dashboard
+}
+
+' ---------- Relations acteurs / cas d'utilisation ----------
+Client --> UC_Inscription
+Client --> UC_Dispo
+Client --> UC_Reserver
+Client --> UC_Annuler
+Client --> UC_Profil
+Client --> UC_Permis
+Client --> UC_Historique
+Client --> UC_Signer
+Client --> UC_Regler
+
+Employe --> UC_Traiter
+Employe --> UC_Contrat
+Employe --> UC_Retour
+Employe --> UC_Paiement
+Employe --> UC_LocEnCours
+
+Responsable --> UC_GererVeh
+Responsable --> UC_Cat
+Responsable --> UC_Maint
+Responsable --> UC_Dashboard
+
+' ---------- Generalisations de cas d'utilisation ----------
+UC_Accepter --|> UC_Traiter
+UC_Refuser --|> UC_Traiter
+UC_AjouterVeh --|> UC_GererVeh
+UC_ModifierVeh --|> UC_GererVeh
+UC_RetirerVeh --|> UC_GererVeh
+
+' ---------- Relations include ----------
+UC_Reserver ..> UC_Auth : <<include>>
+UC_Annuler ..> UC_Auth : <<include>>
+UC_Profil ..> UC_Auth : <<include>>
+UC_Historique ..> UC_Auth : <<include>>
+UC_Regler ..> UC_Auth : <<include>>
+UC_Contrat ..> UC_Auth : <<include>>
+UC_Contrat ..> UC_Verif : <<include>>
+
+' ---------- Relations extend ----------
+UC_Remise ..> UC_Contrat : <<extend>>\n[contrat signé et caution versée]
+UC_Carte ..> UC_Regler : <<extend>>\n[mode de paiement = carte]
+
+Passerelle -- UC_Carte
+
+@enduml

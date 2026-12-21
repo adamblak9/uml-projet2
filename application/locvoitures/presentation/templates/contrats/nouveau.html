@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block titre %}Établir un contrat{% endblock %}
+{% block contenu %}
+<div class="entete-page">
+  <div>
+    <div class="fil"><a href="{{ url_for('reservations.detail', reservation_id=reservation.id) }}">Réservation {{ reservation.numero }}</a> / Contrat</div>
+    <h1>Établir le contrat de location</h1>
+    <p class="sous-titre">Réservation confirmée <span class="numero">{{ reservation.numero }}</span> — {{ reservation.client.nom_complet if reservation.client else '—' }} · {{ reservation.vehicule.designation if reservation.vehicule else '—' }}</p>
+  </div>
+</div>
+
+<div class="deux-colonnes">
+  <div class="carte carte-neuve">
+    <form method="post" action="{{ url_for('contrats.nouveau', reservation_id=reservation.id) }}" class="formulaire">
+      <div class="rangee">
+        <div class="champ">
+          <label for="kilometrage_initial">Kilométrage initial (km) *</label>
+          <input type="number" id="kilometrage_initial" name="kilometrage_initial" value="{{ formulaire.kilometrage_initial }}" min="0" required>
+          <div class="aide">Ne peut pas être inférieur au kilométrage actuel du véhicule.</div>
+        </div>
+        <div class="champ">
+          <label for="niveau_carburant_initial">Niveau de carburant au départ *</label>
+          <select id="niveau_carburant_initial" name="niveau_carburant_initial" required>
+            {% for n in niveaux %}
+              <option value="{{ n.value }}" {{ 'selected' if formulaire.niveau_carburant_initial == n.value else '' }}>{{ n.label }} ({{ n.quarts }}/4)</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+      <div class="rangee">
+        <div class="champ">
+          <label for="montant_caution">Montant de la caution (DH) *</label>
+          <input type="text" id="montant_caution" name="montant_caution" value="{{ formulaire.montant_caution }}" inputmode="decimal" required>
+        </div>
+        <div class="champ" style="display:flex;align-items:flex-end">
+          <div class="case" style="margin-bottom:0.6rem">
+            <input type="checkbox" id="caution_versee" name="caution_versee" value="1" {{ 'checked' if formulaire.caution_versee == '1' else '' }}>
+            <label for="caution_versee">Caution versée à l'établissement du contrat</label>
+          </div>
+        </div>
+      </div>
+      {% if formulaire.caution_versee != '1' %}
+      <div class="encart" style="margin-bottom:0.9rem">Caution non versée : le contrat sera créé <strong>en préparation</strong>. Il devra être activé depuis sa fiche lorsque la caution sera encaissée.</div>
+      {% endif %}
+      <div class="champ">
+        <label for="conditions_location">Conditions de location</label>
+        <textarea id="conditions_location" name="conditions_location" maxlength="2000" placeholder="Laisser vide pour utiliser les conditions générales par défaut.">{{ formulaire.conditions_location }}</textarea>
+      </div>
+      <div class="actions">
+        <button class="btn" type="submit">Établir le contrat</button>
+        <a class="btn btn-secondaire" href="{{ url_for('reservations.detail', reservation_id=reservation.id) }}">Annuler</a>
+      </div>
+    </form>
+  </div>
+
+  <div class="colonne">
+    <div class="carte">
+      <h2 class="section">Contrôles effectués (RG09, RG06, RG07, RG15)</h2>
+      <dl class="fiche">
+        <dt>Client</dt><dd>{{ reservation.client.nom_complet if reservation.client else '—' }}</dd>
+        <dt>Permis</dt>
+        <dd>
+          {% if reservation.client and reservation.client.permis %}
+            {% if reservation.client.permis.date_expiration > aujourd_hui %}
+              <span class="badge badge-ok">Valide</span> n° {{ reservation.client.permis.numero }} — expire le {{ reservation.client.permis.date_expiration|datefr }}
+            {% else %}
+              <span class="badge badge-danger">Expiré</span> le {{ reservation.client.permis.date_expiration|datefr }} : l'établissement sera refusé (RG09).
+            {% endif %}
+          {% else %}
+            <span class="badge badge-danger">Absent</span> : l'établissement sera refusé (RG09).
+          {% endif %}
+        </dd>
+        <dt>Véhicule</dt><dd>{{ reservation.vehicule.designation if reservation.vehicule else '—' }} — {{ reservation.vehicule.etat.label if reservation.vehicule else '—' }}</dd>
+        <dt>Période</dt><dd>{{ reservation.date_debut|datefr }} → {{ reservation.date_fin|datefr }} ({{ reservation.nombre_jours }} jour(s))</dd>
+        <dt>Montant location</dt><dd><strong>{{ reservation.montant_previsionnel|dh }}</strong></dd>
+      </dl>
+    </div>
+    <div class="carte">
+      <h2 class="section">Effets de l'établissement</h2>
+      <ul class="petit" style="margin:0;padding-left:1.1rem">
+        <li>La réservation passe au statut <strong>Honorée</strong>.</li>
+        <li>Le véhicule passe à l'état <strong>En location</strong> et aucun autre contrat actif n'est possible (RG15).</li>
+        <li>Si la caution est versée, le contrat est <strong>Actif</strong> immédiatement ; sinon il reste <strong>En préparation</strong>.</li>
+        <li>Au retour, le kilométrage final doit être ≥ kilométrage initial (RG10).</li>
+      </ul>
+    </div>
+  </div>
+</div>
+{% endblock %}

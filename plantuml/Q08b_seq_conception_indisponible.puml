@@ -1,0 +1,59 @@
+@startuml Q08b_seq_conception_indisponible
+!include style.iuml
+title Q8 – Séquence de conception : Véhicule indisponible (ECB)
+autonumber
+skinparam sequenceMessageAlign center
+skinparam sequenceGroupBodyBackgroundColor #F8FBFD
+
+actor "Client" as Client
+boundary ":IHMRéservation" as UI
+control ":CtrlRéservation" as CR
+entity ":VéhiculeRepository" as VR
+entity ":Véhicule" as Veh
+entity ":RéservationRepository" as RR
+entity ":Réservation" as Res
+
+Client -> UI : saisirDemande(immatriculation, début, fin, options)
+UI -> CR : demanderRéservation(idClient, immatriculation, début, fin, options)
+CR -> VR : trouverParImmatriculation(immatriculation)
+VR --> CR : véhicule
+CR -> Veh : estEnMaintenance(début, fin)
+Veh --> CR : enMaintenance
+CR -> RR : trouverConfirméesChevauchantes(immatriculation, début, fin)
+RR --> CR : réservationsChevauchantes
+
+alt   véhicule en maintenance OU chevauchement avec une réservation confirmée
+    CR --> UI : refus(motif)
+    UI --> Client : afficherRefus(motif)
+    opt   le client souhaite une alternative
+        Client -> UI : demanderAlternatives(codeCatégorie, début, fin)
+        UI -> CR : proposerAlternatives(codeCatégorie, début, fin)
+        CR -> VR : trouverDisponibles(codeCatégorie, début, fin)
+        VR --> CR : véhiculesAlternatifs
+        CR --> UI : véhiculesAlternatifs
+        UI --> Client : afficherVéhiculesAlternatifs(véhiculesAlternatifs)
+        Client -> UI : choisirVéhicule(immatriculationAlternative)
+        UI -> CR : demanderRéservation(idClient, immatriculationAlternative, début, fin, options)
+        CR -> VR : trouverParImmatriculation(immatriculationAlternative)
+        VR --> CR : véhiculeAlternatif
+        CR -> Veh : estDisponible(début, fin)
+        Veh --> CR : vrai
+        CR -> Res : créer(idClient, véhiculeAlternatif, début, fin)
+        CR -> Res : calculerMontantPrévisionnel()
+        Res --> CR : montantPrévisionnel
+        CR --> UI : réservation, montantPrévisionnel
+        UI --> Client : afficherMontantPrévisionnel(montantPrévisionnel)
+    end
+else   véhicule disponible
+    CR -> Res : créer(idClient, véhicule, début, fin)
+    CR -> Res : calculerMontantPrévisionnel()
+    Res --> CR : montantPrévisionnel
+    CR --> UI : réservation, montantPrévisionnel
+    UI --> Client : afficherMontantPrévisionnel(montantPrévisionnel)
+end
+
+note over CR, RR
+  La vérification métier est portée par l'entité Véhicule (RG06) et le repository
+  des réservations (RG04) ; aucune réservation n'est créée pour un véhicule indisponible.
+end note
+@enduml

@@ -1,0 +1,73 @@
+@startuml Q08a_seq_conception_reservation
+!include style.iuml
+title Q8 – Séquence de conception : Réservation réussie (ECB)
+autonumber
+skinparam sequenceMessageAlign center
+skinparam sequenceGroupBodyBackgroundColor #F8FBFD
+
+actor "Client" as Client
+actor "Employé" as Employe
+boundary ":IHMRéservation" as UI
+control ":CtrlRéservation" as CR
+entity ":VéhiculeRepository" as VR
+entity ":Véhicule" as Veh
+entity ":Réservation" as Res
+entity ":LigneOption" as LO
+entity ":RéservationRepository" as RR
+
+Client -> UI : choisirCatégorieEtDates(codeCatégorie, début, fin)
+UI -> CR : consulterDisponibilités(codeCatégorie, début, fin)
+CR -> VR : trouverDisponibles(codeCatégorie, début, fin)
+VR --> CR : véhicules
+CR --> UI : véhicules
+UI --> Client : afficherVéhiculesDisponibles(véhicules)
+
+Client -> UI : saisirDemande(immatriculation, début, fin, options)
+UI -> CR : demanderRéservation(idClient, immatriculation, début, fin, options)
+CR -> VR : trouverParImmatriculation(immatriculation)
+VR --> CR : véhicule
+CR -> Veh : estDisponible(début, fin)
+Veh --> CR : vrai
+CR -> Res : créer(idClient, véhicule, début, fin)
+loop    pour chaque option choisie
+    CR -> LO : créer(option, quantité, tarifJournalier)
+    LO --> CR : ligneOption
+    CR -> Res : ajouterLigneOption(ligneOption)
+end
+CR -> Res : calculerMontantPrévisionnel()
+Res --> CR : montantPrévisionnel
+CR --> UI : réservation, montantPrévisionnel
+UI --> Client : afficherMontantPrévisionnel(montantPrévisionnel)
+
+opt   ajout d'une option complémentaire
+    Client -> UI : ajouterOption(codeOption)
+    UI -> CR : ajouterOption(réservation, codeOption)
+    CR -> LO : créer(option, 1, tarifJournalier)
+    CR -> Res : ajouterLigneOption(ligneOption)
+    CR -> Res : calculerMontantPrévisionnel()
+    Res --> CR : nouveauMontant
+    CR --> UI : nouveauMontant
+    UI --> Client : afficherMontantPrévisionnel(nouveauMontant)
+end
+
+Client -> UI : confirmer()
+UI -> CR : confirmerDemande(réservation)
+CR -> Res : changerStatut(EN_ATTENTE)
+CR -> RR : sauvegarder(réservation)
+RR --> CR : ok
+CR --> UI : numéroRéservation, statut = EN_ATTENTE
+UI --> Client : afficherConfirmation(numéroRéservation, "En attente")
+
+Employe -> UI : accepterRéservation(numéroRéservation)
+UI -> CR : accepterRéservation(numéroRéservation)
+CR -> RR : trouverParNuméro(numéroRéservation)
+RR --> CR : réservation
+CR -> Veh : estDisponible(début, fin)
+Veh --> CR : vrai
+CR -> Res : confirmer()
+CR -> Veh : changerÉtat(RÉSERVÉ)
+CR -> RR : sauvegarder(réservation)
+CR --> UI : réservationConfirmée(numéroRéservation)
+UI --> Client : notifierConfirmation(numéroRéservation)
+UI --> Employe : confirmation(numéroRéservation)
+@enduml

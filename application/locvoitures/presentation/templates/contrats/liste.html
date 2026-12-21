@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block titre %}Contrats{% endblock %}
+{% block contenu %}
+<div class="entete-page">
+  <div>
+    <h1>{{ 'Tous les contrats' if staff else 'Mes contrats' }}</h1>
+    <p class="sous-titre">
+      {% if staff %}Établissement, versement de caution, suivi des locations en cours et clôture par le retour (BF07–BF10).{% else %}Retrouvez ici vos contrats de location, leur état et leur facture éventuelle.{% endif %}
+    </p>
+  </div>
+  {% if staff %}
+  <div class="actions" style="margin-top:0">
+    <a class="btn btn-secondaire" href="{{ url_for('reservations.liste') }}">Réservations à contractualiser</a>
+  </div>
+  {% endif %}
+</div>
+
+<div class="carte">
+  {% if contrats %}
+  <div class="tableau-carte">
+    <table class="tableau">
+      <thead>
+        <tr>
+          <th>N°</th>
+          {% if staff %}<th>Client</th>{% endif %}
+          <th>Véhicule</th>
+          <th>Période prévue</th>
+          <th>Établi le</th>
+          <th class="droite">Caution</th>
+          <th>Statut</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+      {% for c in contrats %}
+        <tr>
+          <td class="numero">{{ c.numero }}</td>
+          {% if staff %}<td>{{ c.client.nom_complet if c.client else '—' }}</td>{% endif %}
+          <td>
+            {% if c.vehicule %}<strong>{{ c.vehicule.marque }} {{ c.vehicule.modele }}</strong><br><span class="faible">{{ c.vehicule.immatriculation }}</span>{% else %}—{% endif %}
+          </td>
+          <td class="maintenant">{{ c.date_debut|datefr }} → {{ c.date_fin_prevue|datefr }}</td>
+          <td class="maintenant">{{ c.date_etablissement|datefr }}</td>
+          <td class="droite">{{ c.montant_caution|dh }}{% if not c.caution_versee %}<br><span class="faible">non versée</span>{% endif %}</td>
+          <td><span class="badge {{ c.statut|badge }}">{{ c.statut.label }}</span></td>
+          <td>
+            <div class="actions-cell">
+              <a class="btn btn-secondaire btn-petit" href="{{ url_for('contrats.detail', contrat_id=c.id) }}">Détail</a>
+              {% if staff and c.statut.value == 'ACTIF' %}
+                <a class="btn btn-vert btn-petit" href="{{ url_for('contrats.retour', contrat_id=c.id) }}">Retour</a>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    <div class="vide">Aucun contrat enregistré.</div>
+  {% endif %}
+</div>
+{% endblock %}

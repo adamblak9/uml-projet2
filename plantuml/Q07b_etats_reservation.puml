@@ -1,0 +1,48 @@
+@startuml Q07b_etats_reservation
+!include style.iuml
+title Q7 – Machine à états : Réservation
+hide empty description
+skinparam state {
+  BackgroundColor #EAF2F8
+  BorderColor #2874A6
+  ArrowColor #2C3E50
+  ArrowFontSize 11
+  StartColor #1F618D
+  EndColor #1F618D
+  FontSize 12
+}
+
+state "En attente" as EnAttente
+state "Confirmée" as Confirmee
+state "Refusée" as Refusee
+state "Annulée" as Annulee
+state "Honorée" as Honoree
+
+[*] --> EnAttente : création de la demande [dates valides et véhicule disponible] / numéroter, calculer le montant prévisionnel
+
+EnAttente --> Confirmee : acceptation par l'employé [véhicule toujours disponible] / notifier le client, réserver le véhicule
+EnAttente --> Refusee : refus par l'employé [motif renseigné] / notifier le client
+EnAttente --> Annulee : annulation par le client [avant contrat] / notifier l'employé
+
+Confirmee --> Annulee : annulation par le client [avant établissement du contrat] / libérer le véhicule, notifier l'employé
+Confirmee --> Honoree : établissement du contrat [permis valide] / associer le contrat
+
+Refusee --> [*]
+Annulee --> [*]
+Honoree --> [*]
+
+note bottom of Confirmee
+  {RG04} Seules les réservations CONFIRMÉE
+  bloquent le créneau du véhicule.
+end note
+
+note bottom of Annulee
+  {RG14} Une réservation ANNULÉE
+  ne donne jamais lieu à un contrat.
+end note
+
+note bottom of Honoree
+  {RG07} Une réservation donne lieu
+  à au plus un contrat.
+end note
+@enduml

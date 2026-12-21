@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+{% block titre %}Facture {{ facture.numero }}{% endblock %}
+{% block contenu %}
+<div class="entete-page">
+  <div>
+    <div class="fil"><a href="{{ url_for('factures.liste') }}">Factures</a> / {{ facture.numero }}</div>
+    <h1>Facture <span class="numero">{{ facture.numero }}</span></h1>
+    <p class="sous-titre">
+      Émise le {{ facture.date_emission|datefr }}
+      {% if facture.contrat %} · Contrat <a href="{{ url_for('contrats.detail', contrat_id=facture.contrat.id) }}">{{ facture.contrat.numero }}</a>{% endif %}
+    </p>
+  </div>
+  <span class="badge {{ facture.statut|badge }}" style="font-size:0.92rem;padding:0.35rem 0.8rem">{{ facture.statut.label }}</span>
+</div>
+
+<div class="deux-colonnes">
+  <div class="colonne">
+    <div class="carte">
+      <div class="carte-entete"><h2>Détail des montants</h2></div>
+      <div class="tableau-carte">
+        <table class="tableau">
+          <thead><tr><th>Poste</th><th>Règle</th><th class="droite">Montant</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><strong>Location du véhicule</strong>{% if facture.contrat and facture.contrat.reservation %}<br><span class="faible">{{ facture.contrat.reservation.nombre_jours }} jour(s) + options — montant prévisionnel de la réservation</span>{% endif %}</td>
+              <td><span class="etiquette">H4, H5</span></td>
+              <td class="droite">{{ facture.montant_location|dh }}</td>
+            </tr>
+            <tr>
+              <td><strong>Frais de retard</strong>{% if facture.frais_retard > 0 and facture.contrat and facture.contrat.retour %}<br><span class="faible">Retour le {{ facture.contrat.retour.date_effective|datefr }}, fin prévue le {{ facture.contrat.date_fin_prevue|datefr }}</span>{% endif %}</td>
+              <td><span class="etiquette">RG13</span></td>
+              <td class="droite">{{ facture.frais_retard|dh }}</td>
+            </tr>
+            <tr>
+              <td><strong>Frais de carburant</strong>{% if facture.contrat and facture.contrat.retour %}<br><span class="faible">Départ : {{ facture.contrat.niveau_carburant_initial.label }} → retour : {{ facture.contrat.retour.niveau_carburant_final.label }}</span>{% endif %}</td>
+              <td><span class="etiquette">H11</span></td>
+              <td class="droite">{{ facture.frais_carburant|dh }}</td>
+            </tr>
+            <tr>
+              <td><strong>Frais de dommages</strong>{% if facture.frais_dommages > 0 and facture.contrat and facture.contrat.retour %}<br><span class="faible">{{ facture.contrat.retour.description_dommages }}</span>{% endif %}</td>
+              <td><span class="etiquette">Retour</span></td>
+              <td class="droite">{{ facture.frais_dommages|dh }}</td>
+            </tr>
+            <tr>
+              <td colspan="2" style="text-align:right"><strong>Montant total</strong></td>
+              <td class="droite"><strong>{{ facture.montant_total|dh }}</strong></td>
+            </tr>
+            <tr>
+              <td colspan="2" style="text-align:right">Déjà payé</td>
+              <td class="droite vert">{{ facture.montant_paye|dh }}</td>
+            </tr>
+            <tr>
+              <td colspan="2" style="text-align:right"><strong>Solde restant</strong></td>
+              <td class="droite"><strong class="{{ 'vert' if solde == 0 else 'rouge' }}" style="font-size:1.05rem">{{ solde|dh }}</strong></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="carte" id="paiement">
+      <div class="carte-entete"><h2>Paiements enregistrés</h2><span class="petit">{{ facture.paiements|length }} paiement(s)</span></div>
+      {% if facture.paiements %}
+      <div class="tableau-carte">
+        <table class="tableau">
+          <thead><tr><th>N°</th><th>Date</th><th>Mode</th><th>Référence</th><th class="droite">Montant</th></tr></thead>
+          <tbody>
+          {% for p in facture.paiements %}
+            <tr>
+              <td class="numero">{{ p.numero }}</td>
+              <td class="maintenant">{{ p.date_paiement|datetimefr }}</td>
+              <td>{{ p.mode.label }}</td>
+              <td class="faible">{{ p.reference_transaction or '—' }}</td>
+              <td class="droite"><strong>{{ p.montant|dh }}</strong></td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+        <div class="vide">Aucun paiement enregistré pour cette facture.</div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="colonne">
+    <div class="carte">
+      <h2 class="section">Informations</h2>
+      <dl class="fiche">
+        <dt>Client</dt>
+        <dd>{% if facture.contrat and facture.contrat.client %}<strong>{{ facture.contrat.client.nom_complet }}</strong> · {{ facture.contrat.client.email }}{% else %}—{% endif %}</dd>
+        <dt>Véhicule</dt>
+        <dd>{% if facture.contrat and facture.contrat.vehicule %}{{ facture.contrat.vehicule.marque }} {{ facture.contrat.vehicule.modele }} ({{ facture.contrat.vehicule.immatriculation }}){% else %}—{% endif %}</dd>
+        <dt>Période</dt>
+        <dd>{% if facture.contrat %}{{ facture.contrat.date_debut|datefr }} → {{ facture.contrat.date_fin_prevue|datefr }}{% else %}—{% endif %}</dd>
+        <dt>Statut</dt><dd><span class="badge {{ facture.statut|badge }}">{{ facture.statut.label }}</span></dd>
+      </dl>
+    </div>
+
+    {% if solde > 0 %}
+    <div class="carte carte-neuve">
+      <h2 class="section">Encaisser un paiement</h2>
+      <p class="petit">Solde à régler : <strong class="rouge">{{ solde|dh }}</strong>. Un paiement partiel est autorisé ; la facture passe à « Partiellement réglée » puis « Réglée » (RG12).</p>
+      <form method="post" action="{{ url_for('factures.payer', facture_id=facture.id) }}" class="formulaire" id="form-paiement">
+        <div class="champ">
+          <label for="montant">Montant (DH) *</label>
+          <input type="text" id="montant" name="montant" value="{{ '%.2f'|format(solde) }}" inputmode="decimal" required>
+          <div class="aide">Ne peut pas dépasser le solde restant.</div>
+        </div>
+        <div class="champ">
+          <label for="mode">Mode de paiement *</label>
+          <select id="mode" name="mode" required>
+            {% for m in modes %}
+              <option value="{{ m.value }}">{{ m.label }}</option>
+            {% endfor %}
+          </select>
+          {% if not staff %}<div class="aide">Paiement en ligne accepté uniquement par carte bancaire.</div>{% endif %}
+        </div>
+        <div class="champ" id="champ-carte">
+          <label for="numero_carte">Numéro de carte bancaire</label>
+          <input type="text" id="numero_carte" name="numero_carte" inputmode="numeric" autocomplete="off" placeholder="4242 4242 4242 4242" maxlength="30">
+          <div class="aide">Simulateur : 4242 4242 4242 4242 ou 5555 5555 5555 4444 acceptées ; 4000 0000 0000 0002 refusée.</div>
+        </div>
+        <div class="champ" id="champ-reference">
+          <label for="reference">Référence (espèces / virement)</label>
+          <input type="text" id="reference" name="reference" maxlength="80" placeholder="ex. Reçu n° 42, virement bancaire…">
+        </div>
+        <div class="actions">
+          <button class="btn btn-or btn-large" type="submit">Enregistrer le paiement</button>
+        </div>
+      </form>
+    </div>
+    {% else %}
+    <div class="encart encart-vert">
+      <strong>Facture entièrement réglée.</strong> Aucun solde restant à encaisser.
+    </div>
+    {% endif %}
+
+    <div class="carte">
+      <h2 class="section">Règles de paiement</h2>
+      <ul class="petit" style="margin:0;padding-left:1.1rem">
+        <li><strong>RG12</strong> : une facture peut être réglée en plusieurs fois ; le statut évolue selon le cumul des paiements.</li>
+        <li><strong>BNF09</strong> : un paiement refusé par la passerelle bancaire n'est jamais enregistré.</li>
+        <li>Le montant d'un paiement ne peut pas dépasser le solde restant.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (function () {
+    var mode = document.getElementById('mode');
+    if (!mode) return;
+    var champCarte = document.getElementById('champ-carte');
+    var champReference = document.getElementById('champ-reference');
+    var champMontant = document.getElementById('montant');
+    function maj() {
+      var estCarte = mode.value === 'CARTE';
+      if (champCarte) champCarte.style.display = estCarte ? '' : 'none';
+      if (champReference) champReference.style.display = estCarte ? 'none' : '';
+      if (champMontant) champMontant.value = champMontant.value.replace(',', '.');
+    }
+    mode.addEventListener('change', maj);
+    maj();
+  })();
+</script>
+{% endblock %}

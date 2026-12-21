@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% block titre %}Tableau de bord responsable{% endblock %}
+{% block contenu %}
+<div class="entete-page">
+  <div>
+    <h1>Tableau de bord — Responsable</h1>
+    <p class="sous-titre">Vue d'ensemble du parc, des réservations, des contrats et des flux financiers (BF17).</p>
+  </div>
+  <div class="actions" style="margin-top:0">
+    <a class="btn btn-secondaire" href="{{ url_for('parc.vehicules') }}">Gérer le parc</a>
+    <a class="btn btn-secondaire" href="{{ url_for('parc.maintenances') }}">Maintenance</a>
+    <a class="btn btn-or" href="{{ url_for('parc.vehicule_nouveau') }}">Ajouter un véhicule</a>
+  </div>
+</div>
+
+<div class="grille-kpi">
+  <div class="kpi"><div class="valeur">{{ stats.nb_clients }}</div><div class="libelle">Clients inscrits</div></div>
+  <div class="kpi"><div class="valeur">{{ stats.nb_vehicules }}</div><div class="libelle">Véhicules · {{ stats.nb_categories }} catégories</div></div>
+  <div class="kpi vert"><div class="valeur">{{ stats.contrats_actifs }}</div><div class="libelle">Contrats actifs</div></div>
+  <div class="kpi"><div class="valeur">{{ stats.taux_utilisation }} %</div><div class="libelle">Taux d'utilisation du parc</div></div>
+  <div class="kpi gold"><div class="valeur">{{ stats.ca_encaisse|dh }}</div><div class="libelle">Chiffre d'affaires encaissé</div></div>
+  <div class="kpi rouge"><div class="valeur">{{ stats.impayes|dh }}</div><div class="libelle">Impayés (solde des factures)</div></div>
+</div>
+
+<div class="deux-colonnes">
+  <div class="colonne">
+    <div class="carte">
+      <div class="carte-entete"><h2>Répartition du parc par état</h2><span class="petit">{{ stats.nb_vehicules }} véhicule(s)</span></div>
+      {% for etat, nombre, pct in stats.repartition_etats %}
+        {% set classe = 'vert' if etat.value == 'DISPONIBLE' else ('or' if etat.value == 'RESERVE' else ('rouge' if etat.value in ['EN_MAINTENANCE', 'HORS_SERVICE'] else '')) %}
+        <div class="ligne-repartition">
+          <span><span class="badge {{ etat.value|badge }}">{{ etat.label }}</span></span>
+          <div class="barre-fond"><div class="barre-remplissage {{ classe }}" style="width: {{ pct }}%"></div></div>
+          <span class="valeur">{{ nombre }} · {{ pct }} %</span>
+        </div>
+      {% endfor %}
+    </div>
+
+    <div class="carte">
+      <div class="carte-entete"><h2>Réservations par statut</h2><span class="petit">{{ stats.nb_reservations }} réservation(s)</span></div>
+      {% for statut, nombre, pct in stats.repartition_reservations %}
+        {% set classe = 'vert' if statut.value in ['CONFIRMEE', 'HONOREE'] else ('or' if statut.value == 'EN_ATTENTE' else 'rouge') %}
+        <div class="ligne-repartition">
+          <span><span class="badge {{ statut.value|badge }}">{{ statut.label }}</span></span>
+          <div class="barre-fond"><div class="barre-remplissage {{ classe }}" style="width: {{ pct }}%"></div></div>
+          <span class="valeur">{{ nombre }} · {{ pct }} %</span>
+        </div>
+      {% endfor %}
+    </div>
+
+    <div class="carte">
+      <div class="carte-entete">
+        <h2>Factures avec solde dû</h2>
+        <span class="petit">{{ stats.factures_impayees|length }} facture(s) · {{ stats.impayes|dh }}</span>
+      </div>
+      {% if stats.factures_impayees %}
+      <div class="tableau-carte">
+        <table class="tableau">
+          <thead><tr><th>N°</th><th>Client</th><th class="droite">Total</th><th class="droite">Solde</th><th>Statut</th></tr></thead>
+          <tbody>
+          {% for f in stats.factures_impayees %}
+            <tr>
+              <td class="numero"><a href="{{ url_for('factures.detail', facture_id=f.id) }}">{{ f.numero }}</a></td>
+              <td>{{ f.contrat.client.nom_complet if f.contrat and f.contrat.client else '—' }}</td>
+              <td class="droite">{{ f.montant_total|dh }}</td>
+              <td class="droite">{{ f.solde_restant|dh }}</td>
+              <td><span class="badge {{ f.statut|badge }}">{{ f.statut.label }}</span></td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}<div class="vide">Aucune facture impayée.</div>{% endif %}
+    </div>
+  </div>
+
+  <div class="colonne">
+    <div class="carte">
+      <div class="carte-entete">
+        <h2>Dernières réservations</h2>
+        <a class="btn btn-secondaire btn-petit" href="{{ url_for('reservations.liste') }}">Tout voir</a>
+      </div>
+      {% if stats.dernieres_reservations %}
+      <div class="tableau-carte">
+        <table class="tableau">
+          <thead><tr><th>N°</th><th>Client</th><th>Période</th><th>Statut</th></tr></thead>
+          <tbody>
+          {% for r in stats.dernieres_reservations %}
+            <tr>
+              <td class="numero"><a href="{{ url_for('reservations.detail', reservation_id=r.id) }}">{{ r.numero }}</a></td>
+              <td>{{ r.client.nom_complet if r.client else '—' }}</td>
+              <td class="maintenant">{{ r.date_debut|datefr }} → {{ r.date_fin|datefr }}</td>
+              <td><span class="badge {{ r.statut|badge }}">{{ r.statut.label }}</span></td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}<div class="vide">Aucune réservation.</div>{% endif %}
+    </div>
+
+    <div class="carte">
+      <div class="carte-entete">
+        <h2>Derniers contrats</h2>
+        <a class="btn btn-secondaire btn-petit" href="{{ url_for('contrats.liste') }}">Tout voir</a>
+      </div>
+      {% if stats.derniers_contrats %}
+      <div class="tableau-carte">
+        <table class="tableau">
+          <thead><tr><th>N°</th><th>Client</th><th>Véhicule</th><th>Statut</th></tr></thead>
+          <tbody>
+          {% for c in stats.derniers_contrats %}
+            <tr>
+              <td class="numero"><a href="{{ url_for('contrats.detail', contrat_id=c.id) }}">{{ c.numero }}</a></td>
+              <td>{{ c.client.nom_complet if c.client else '—' }}</td>
+              <td>{{ c.vehicule.immatriculation if c.vehicule else '—' }}</td>
+              <td><span class="badge {{ c.statut|badge }}">{{ c.statut.label }}</span></td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}<div class="vide">Aucun contrat.</div>{% endif %}
+    </div>
+
+    <div class="carte">
+      <h2 class="section">Accès rapides</h2>
+      <div class="actions">
+        <a class="btn btn-secondaire btn-petit" href="{{ url_for('parc.categories') }}">Catégories et tarifs</a>
+        <a class="btn btn-secondaire btn-petit" href="{{ url_for('parc.options') }}">Options de location</a>
+        <a class="btn btn-secondaire btn-petit" href="{{ url_for('parc.maintenances') }}">Maintenance</a>
+        <a class="btn btn-secondaire btn-petit" href="{{ url_for('factures.liste') }}">Toutes les factures</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

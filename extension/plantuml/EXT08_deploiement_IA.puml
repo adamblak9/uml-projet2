@@ -1,0 +1,85 @@
+@startuml EXT08_deploiement_IA
+!include ../../plantuml/style.iuml
+title Extension IA – Diagramme de déploiement de la plateforme intelligente
+
+skinparam node {
+  BackgroundColor #F4F9FD
+  BorderColor #2874A6
+  FontSize 12
+}
+skinparam artifact {
+  BackgroundColor #F5EEF8
+  BorderColor #7D3C98
+}
+skinparam database {
+  BackgroundColor #F3FBF7
+  BorderColor #1E8449
+}
+skinparam cloud {
+  BackgroundColor #FEF9E7
+  BorderColor #B7950B
+}
+skinparam nodesep 30
+skinparam ranksep 45
+
+node "Poste client\n(navigateur Web)" as ClientNode <<device>> {
+  artifact "Application Web (SPA)\nIHM Réservation / Offres" as SPA_Client
+}
+
+node "Poste interne agence\n(Employé / Responsable / Data Scientist)" as StaffNode <<device>> {
+  artifact "Application Web (SPA)\nIHM Contrat / Retour / Tableau de bord / MLOps" as SPA_Staff
+}
+
+node "Serveur d'application" as AppNode <<device>> {
+  node "Environnement d'exécution\n(serveur Web / conteneur d'applications)" as Runtime <<execution environment>> {
+    artifact "Application de gestion de location\nAPI REST, contrôleurs, domaine, adaptateur IA" as AppArt
+  }
+}
+
+node "Serveur de base de données" as DBServer <<device>> {
+  database "SGBD relationnel\n(PostgreSQL / MySQL)" as DB
+}
+
+node "Plateforme IA (conteneurs)" as IANode <<device>> {
+  node "Orchestrateur de conteneurs\n(Kubernetes / Docker)" as K8s <<execution environment>> {
+    artifact "Service prédiction & tarification\nAPI d'inférence" as A_Pred
+    artifact "Service de recommandation\nAPI d'inférence" as A_Rec
+    artifact "Service maintenance prédictive\nAPI d'inférence / batch" as A_Mnt
+  }
+}
+
+node "Entrepôt de données / Feature Store" as FSNode <<device>> {
+  database "Feature Store\n(données analytiques consolidées)" as FS
+}
+
+node "Serveur d'entraînement\n(batch, CPU / GPU)" as TrainNode <<device>> {
+  artifact "Pipeline MLOps\n(entraînement, évaluation, publication)" as TrainArt
+}
+
+node "Registre de modèles" as RegNode <<device>> {
+  database "Versions, métriques, statut" as Reg
+}
+
+cloud "Passerelle bancaire" as Bank <<système externe>> {
+  artifact "API de paiement" as BankAPI
+}
+
+' ---------- Liens de communication ----------
+ClientNode --> AppNode : HTTPS / TLS\n(REST, JSON)
+StaffNode --> AppNode : HTTPS / TLS\n(REST, JSON)
+Runtime --> DBServer : TCP/IP (SQL, port 5432 / 3306)
+AppNode --> IANode : HTTPS / JSON\n(timeout, disjoncteur)
+AppNode --> BankAPI : HTTPS\n(autorisation de paiement)
+
+DBServer ..> FSNode : ETL / CDC\n(réplica en lecture seule)
+K8s ..> FSNode : lecture des variables
+K8s ..> RegNode : chargement du modèle\nEN_PRODUCTION
+TrainNode --> FSNode : lecture batch
+TrainNode --> RegNode : publie versions\net métriques
+
+note bottom of IANode
+  La plateforme IA est hors du chemin critique : si un service ne répond pas dans le délai
+  imparti, le serveur applicatif applique le repli (tarif de base, aucune recommandation).
+  L'entraînement est réalisé hors ligne (batch) et n'affecte pas les transactions de location.
+end note
+@enduml

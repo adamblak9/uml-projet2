@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block titre %}{{ 'Modifier une catégorie' if categorie else 'Nouvelle catégorie' }}{% endblock %}
+{% block contenu %}
+<div class="entete-page">
+  <div>
+    <div class="fil"><a href="{{ url_for('parc.categories') }}">Catégories</a> / {{ 'Modification' if categorie else 'Création' }}</div>
+    <h1>{{ 'Modifier la catégorie « ' ~ categorie.libelle ~ ' »' if categorie else 'Nouvelle catégorie' }}</h1>
+  </div>
+</div>
+<div class="carte" style="max-width:720px">
+  <form method="post" action="{{ url_for('parc.categorie_modifier', categorie_id=categorie.id) if categorie else url_for('parc.categorie_nouvelle') }}" class="formulaire">
+    <div class="rangee">
+      <div class="champ">
+        <label for="code">Code *</label>
+        <input type="text" id="code" name="code" value="{{ formulaire.code }}" required maxlength="20" placeholder="ex. CAT-ECO">
+        <div class="aide">Code unique (converti en majuscules).</div>
+      </div>
+      <div class="champ">
+        <label for="tarif_journalier">Tarif journalier (DH) *</label>
+        <input type="text" id="tarif_journalier" name="tarif_journalier" value="{{ formulaire.tarif_journalier }}" required inputmode="decimal" placeholder="ex. 300">
+      </div>
+    </div>
+    <div class="champ">
+      <label for="libelle">Libellé *</label>
+      <input type="text" id="libelle" name="libelle" value="{{ formulaire.libelle }}" required maxlength="80" placeholder="ex. Économique">
+    </div>
+    <div class="champ">
+      <label for="description">Description</label>
+      <textarea id="description" name="description" maxlength="255" placeholder="Description facultative de la catégorie">{{ formulaire.description }}</textarea>
+    </div>
+    <div class="actions">
+      <button class="btn" type="submit">{{ 'Enregistrer les modifications' if categorie else 'Créer la catégorie' }}</button>
+      <a class="btn btn-secondaire" href="{{ url_for('parc.categories') }}">Annuler</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

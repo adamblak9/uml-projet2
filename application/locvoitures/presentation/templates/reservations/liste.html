@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block titre %}Réservations{% endblock %}
+{% block contenu %}
+<div class="entete-page">
+  <div>
+    <h1>{{ 'Toutes les réservations' if staff else 'Mes réservations' }}</h1>
+    <p class="sous-titre">
+      {% if staff %}Traitez les demandes en attente, confirmez ou refusez-les (BF03, BF08).{% else %}Suivez l'état de vos demandes et annulez-les si nécessaire.{% endif %}
+    </p>
+  </div>
+  <div class="actions" style="margin-top:0">
+    <a class="btn btn-secondaire" href="{{ url_for('reservations.disponibilites') }}">Vérifier les disponibilités</a>
+    <a class="btn btn-or" href="{{ url_for('reservations.nouvelle') }}">Nouvelle réservation</a>
+  </div>
+</div>
+
+<div class="carte">
+  {% if reservations %}
+  <div class="tableau-carte">
+    <table class="tableau">
+      <thead>
+        <tr>
+          <th>N°</th>
+          {% if staff %}<th>Client</th>{% endif %}
+          <th>Véhicule</th>
+          <th>Période</th>
+          <th class="droite">Jours</th>
+          <th>Options</th>
+          <th class="droite">Montant prévisionnel</th>
+          <th>Statut</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+      {% for r in reservations %}
+        <tr class="{{ 'ligne-attente' if r.statut.value == 'EN_ATTENTE' else '' }}">
+          <td class="numero">{{ r.numero }}</td>
+          {% if staff %}<td>{{ r.client.nom_complet if r.client else '—' }}</td>{% endif %}
+          <td>
+            {% if r.vehicule %}<strong>{{ r.vehicule.marque }} {{ r.vehicule.modele }}</strong><br><span class="faible">{{ r.vehicule.immatriculation }}</span>{% else %}—{% endif %}
+          </td>
+          <td class="maintenant">{{ r.date_debut|datefr }} → {{ r.date_fin|datefr }}</td>
+          <td class="droite">{{ r.nombre_jours }}</td>
+          <td>
+            {% if r.lignes %}
+              {% for l in r.lignes %}<span class="etiquette">{{ l.libelle }}{% if l.quantite > 1 %} ×{{ l.quantite }}{% endif %}</span> {% endfor %}
+            {% else %}<span class="faible">—</span>{% endif %}
+          </td>
+          <td class="droite">{{ r.montant_previsionnel|dh }}</td>
+          <td><span class="badge {{ r.statut|badge }}">{{ r.statut.label }}</span></td>
+          <td><a class="btn btn-secondaire btn-petit" href="{{ url_for('reservations.detail', reservation_id=r.id) }}">{{ 'Traiter' if staff and r.statut.value == 'EN_ATTENTE' else 'Détail' }}</a></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    <div class="vide">Aucune réservation pour l'instant. <a href="{{ url_for('reservations.nouvelle') }}">Créer une réservation</a></div>
+  {% endif %}
+</div>
+{% endblock %}

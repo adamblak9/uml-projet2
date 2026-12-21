@@ -1,0 +1,77 @@
+@startuml Q10a_paquetages
+!include style.iuml
+title Q10 – Diagramme de paquetages : architecture en trois couches
+
+skinparam package {
+  BackgroundColor #FDFEFE
+  BorderColor #1F618D
+  ArrowColor #2C3E50
+  FontSize 11
+}
+skinparam nodesep 18
+skinparam ranksep 45
+
+package "Présentation" as Pres #F4F9FD {
+  package "IHM Réservation" as P_Res
+  package "IHM Contrat" as P_Con
+  package "IHM Retour" as P_Ret
+  package "IHM Paiement" as P_Pay
+  package "IHM Tableau de bord" as P_TB
+}
+
+package "Application" as App #FDF6EC {
+  package "CtrlAuthentification" as A_Auth
+  package "CtrlRéservation" as A_Res
+  package "CtrlContrat" as A_Con
+  package "CtrlRetour" as A_Ret
+  package "CtrlPaiement" as A_Pay
+  package "CtrlParc" as A_Parc
+  package "CtrlTableauDeBord" as A_TB
+}
+
+package "Domaine" as Dom #F3FBF7 {
+  package "Entités métier\n(Client, Véhicule, Réservation, Contrat, Facture, ...)" as D_Ent
+  package "Services métier\n(CalculateurFrais)" as D_Serv
+  package "Interfaces / ports\n(IRepository, ICalculateurFrais,\nIPasserellePaiement)" as D_Interf
+}
+
+package "Accès aux données (Infrastructure)" as Infra #FEF9E7 {
+  package "Repositories\n(implémentations)" as I_Repo
+  package "Adaptateur passerelle\nbancaire" as I_Bank
+  package "ORM / SGBD" as I_DB
+}
+
+package "Systèmes externes" as Ext #F5EEF8 {
+  package "Passerelle bancaire" as E_Bank
+}
+
+' ---------- Dépendances entre couches ----------
+Pres ..> App : <<use>>
+App ..> Dom : <<use>>
+Infra ..> D_Interf : <<implement>> (inversion de dépendance)
+Infra ..> E_Bank : <<appelle>> (HTTPS)
+
+' ---------- Dépendances internes ----------
+P_Res ..> A_Res
+P_Con ..> A_Con
+P_Ret ..> A_Ret
+P_Pay ..> A_Pay
+P_TB ..> A_TB
+A_Res ..> D_Ent
+A_Con ..> D_Ent
+A_Ret ..> D_Ent
+A_Ret ..> D_Serv
+A_Pay ..> D_Ent
+A_Pay ..> D_Interf
+A_Con ..> D_Interf
+A_Parc ..> D_Ent
+A_TB ..> D_Ent
+D_Serv ..> D_Ent
+D_Serv ..> D_Interf
+
+note bottom of Dom
+  Règle de dépendance : Présentation → Application → Domaine ← Infrastructure.
+  Le domaine (entités, services, interfaces) ne dépend d'aucune couche technique :
+  il est indépendant du SGBD, de l'UI et du framework.
+end note
+@enduml

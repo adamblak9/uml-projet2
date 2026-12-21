@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% block titre %}Mon espace{% endblock %}
+{% block contenu %}
+<div class="hero-client">
+  <div>
+    <h1>Bonjour, {{ utilisateur.prenom }} 👋</h1>
+    <p>Retrouvez vos réservations, contrats et factures, ou réservez un véhicule en quelques clics.</p>
+  </div>
+  <div class="actions" style="margin-top:0">
+    <a class="btn btn-or" href="{{ url_for('reservations.nouvelle') }}">Réserver un véhicule</a>
+    <a class="btn btn-secondaire" href="{{ url_for('reservations.disponibilites') }}">Consulter les disponibilités</a>
+  </div>
+</div>
+
+<div class="grille-kpi">
+  <div class="kpi"><div class="valeur">{{ nb_reservations }}</div><div class="libelle">Réservations</div></div>
+  <div class="kpi"><div class="valeur">{{ nb_contrats }}</div><div class="libelle">Contrats</div></div>
+  <div class="kpi {{ 'rouge' if solde_du > 0 else 'vert' }}"><div class="valeur">{{ solde_du|dh }}</div><div class="libelle">Solde à régler</div></div>
+  <div class="kpi {{ 'vert' if utilisateur.permis and utilisateur.permis.date_expiration > aujourd_hui else 'rouge' }}">
+    <div class="valeur" style="font-size:1.25rem;padding-top:0.35rem">
+      {% if utilisateur.permis and utilisateur.permis.date_expiration > aujourd_hui %}Permis valide{% elif utilisateur.permis %}Permis expiré{% else %}Sans permis{% endif %}
+    </div>
+    <div class="libelle">Pièce obligatoire au contrat (RG09)</div>
+  </div>
+</div>
+
+{% if not utilisateur.permis %}
+<div class="encart encart-bleu" style="margin-bottom:1rem">
+  Vous n'avez pas encore enregistré de permis de conduire. <a href="{{ url_for('principal.profil') }}">Complétez votre profil</a> pour éviter un refus à l'établissement du contrat.
+</div>
+{% elif utilisateur.permis.date_expiration <= aujourd_hui %}
+<div class="encart encart-rouge" style="margin-bottom:1rem">
+  Votre permis de conduire a expiré le {{ utilisateur.permis.date_expiration|datefr }} : mettez-le à jour dans <a href="{{ url_for('principal.profil') }}">votre profil</a> (RG09).
+</div>
+{% endif %}
+
+<div class="deux-colonnes">
+  <div class="carte">
+    <div class="carte-entete">
+      <h2>Mes dernières réservations</h2>
+      <a class="btn btn-secondaire btn-petit" href="{{ url_for('reservations.liste') }}">Tout voir</a>
+    </div>
+    {% if reservations %}
+    <div class="tableau-carte">
+      <table class="tableau">
+        <thead><tr><th>N°</th><th>Véhicule</th><th>Période</th><th>Montant</th><th>Statut</th><th></th></tr></thead>
+        <tbody>
+        {% for r in reservations %}
+          <tr>
+            <td class="numero">{{ r.numero }}</td>
+            <td>{{ r.vehicule.designation if r.vehicule else '—' }}</td>
+            <td class="maintenant">{{ r.date_debut|datefr }} → {{ r.date_fin|datefr }}</td>
+            <td class="droite">{{ r.montant_previsionnel|dh }}</td>
+            <td><span class="badge {{ r.statut|badge }}">{{ r.statut.label }}</span></td>
+            <td><a class="btn btn-secondaire btn-petit" href="{{ url_for('reservations.detail', reservation_id=r.id) }}">Détail</a></td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+      <div class="vide">Aucune réservation pour l'instant. <a href="{{ url_for('reservations.nouvelle') }}">Réserver un véhicule</a></div>
+    {% endif %}
+  </div>
+
+  <div class="colonne">
+    <div class="carte">
+      <div class="carte-entete">
+        <h2>Mes contrats</h2>
+        <a class="btn btn-secondaire btn-petit" href="{{ url_for('contrats.liste') }}">Tout voir</a>
+      </div>
+      {% if contrats %}
+      <div class="tableau-carte">
+        <table class="tableau">
+          <thead><tr><th>N°</th><th>Véhicule</th><th>Statut</th><th></th></tr></thead>
+          <tbody>
+          {% for c in contrats %}
+            <tr>
+              <td class="numero">{{ c.numero }}</td>
+              <td>{{ c.vehicule.marque ~ ' ' ~ c.vehicule.modele if c.vehicule else '—' }}</td>
+              <td><span class="badge {{ c.statut|badge }}">{{ c.statut.label }}</span></td>
+              <td><a class="btn btn-secondaire btn-petit" href="{{ url_for('contrats.detail', contrat_id=c.id) }}">Détail</a></td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+        <div class="vide">Aucun contrat pour l'instant.</div>
+      {% endif %}
+    </div>
+
+    <div class="carte">
+      <div class="carte-entete">
+        <h2>Mes factures</h2>
+        <a class="btn btn-secondaire btn-petit" href="{{ url_for('factures.liste') }}">Tout voir</a>
+      </div>
+      {% if factures %}
+      <div class="tableau-carte">
+        <table class="tableau">
+          <thead><tr><th>N°</th><th>Total</th><th>Solde</th><th>Statut</th><th></th></tr></thead>
+          <tbody>
+          {% for f in factures %}
+            <tr>
+              <td class="numero">{{ f.numero }}</td>
+              <td>{{ f.montant_total|dh }}</td>
+              <td>{{ f.solde_restant|dh }}</td>
+              <td><span class="badge {{ f.statut|badge }}">{{ f.statut.label }}</span></td>
+              <td><a class="btn btn-secondaire btn-petit" href="{{ url_for('factures.detail', facture_id=f.id) }}">Voir</a></td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+        <div class="vide">Aucune facture pour l'instant.</div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

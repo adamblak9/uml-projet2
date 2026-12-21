@@ -1,0 +1,21 @@
+' ============================================================
+' Style commun a tous les diagrammes du projet
+' Mini-projet UML 2 - Gestion d'une agence de location de voitures
+' ============================================================
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName "Segoe UI"
+skinparam defaultFontSize 12
+skinparam roundcorner 6
+skinparam ArrowColor #2C3E50
+skinparam ArrowFontColor #2C3E50
+skinparam ArrowFontSize 11
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+skinparam noteBackgroundColor #FEF9E7
+skinparam noteBorderColor #B7950B
+skinparam noteFontSize 11
+skinparam titleFontSize 18
+skinparam titleFontStyle bold
+skinparam titleFontColor #1A5276
+skinparam actorStyle awesome

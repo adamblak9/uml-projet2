@@ -1,0 +1,39 @@
+@startuml EXT03_dss_tarification_resa
+!include ../../plantuml/style.iuml
+title Extension IA – DSS : Offre tarifaire, recommandation et réservation
+autonumber
+skinparam sequenceMessageAlign center
+
+actor "Client" as Client
+participant ":Système" as Sys <<boîte noire>>
+participant ":Service IA" as SIA <<secondaire>>
+
+Client -> Sys : consulterOffre(catégorie, dateDébut, dateFin, idClient)
+activate Sys
+Sys -> SIA : obtenirPropositionTarifaire(catégorie, période)
+
+alt   service IA disponible
+    SIA --> Sys : tarifProposé(coef, tarif, justification)
+    Sys -> Sys : vérifierBornesTarifaires(RG16)
+    Sys -> SIA : recommanderVéhicules(idClient, catégorie, période)
+    SIA --> Sys : classement(véhicules, scores, explications)
+    Sys --> Client : offre(tarifRetenu, véhiculesRecommandés)
+else   service IA indisponible ou tarif hors bornes
+    Sys -> Sys : repli : tarif de base de la catégorie
+    Sys -> Sys : aucune recommandation (dégradation contrôlée)
+    Sys --> Client : offre(tarifBase, véhiculesDisponibles)
+end
+
+Client -> Sys : demanderRéservation(idVéhicule, dates, options, idProposition)
+Sys --> Client : montantPrévisionnel(montant, tarifJournalierAppliqué, coefficient)
+Client -> Sys : confirmerDemande()
+Sys --> Client : demandeEnregistrée(réfRéservation, statut = "En attente")
+deactivate Sys
+
+note over Client, SIA
+  {RG16} Le coefficient tarifaire est borné (tarif de base ±20 %) et la proposition est validée
+  par le responsable avant application. {RG18} La proposition (modèle, version, justification)
+  est historisée. En cas d'indisponibilité du service IA, le tarif de base s'applique sans
+  bloquer la réservation : dégradation contrôlée.
+end note
+@enduml

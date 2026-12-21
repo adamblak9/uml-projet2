@@ -1,0 +1,82 @@
+@startuml Q10b_composants
+!include style.iuml
+title Q10 – Diagramme de composants
+
+skinparam component {
+  BackgroundColor #EAF2F8
+  BorderColor #2874A6
+  ArrowColor #2C3E50
+  FontSize 11
+}
+skinparam nodesep 25
+skinparam ranksep 50
+
+package "Application de gestion de location de voitures" #F4F9FD {
+
+  component "IHM Web\n(Présentation)" as IHM <<component>> {
+    component "IHM Réservation" as C_Res
+    component "IHM Contrat" as C_Con
+    component "IHM Retour" as C_Ret
+    component "IHM Paiement" as C_Pay
+    component "IHM Tableau de bord" as C_TB
+  }
+
+  component "Contrôleurs applicatifs\n(Application)" as CTRL <<component>> {
+    component "CtrlRéservation" as K_Res
+    component "CtrlContrat" as K_Con
+    component "CtrlRetour" as K_Ret
+    component "CtrlPaiement" as K_Pay
+    component "CtrlParc / Auth / Tableau de bord" as K_Other
+  }
+
+  component "Domaine métier\n(Entités + services)" as DOM <<component>>
+
+  component "Accès aux données\n(Repositories)" as DAO <<component>>
+
+  component "Adaptateur\npasserelle bancaire" as PAY <<component>>
+}
+
+component "Passerelle bancaire\n(système externe)" as BANK <<external>>
+database "SGBD relationnel\n(PostgreSQL / MySQL)" as DB
+
+' ---------- Interfaces fournies / requises ----------
+interface "IRéservation" as IRes
+interface "IContrat" as ICon
+interface "IRetour" as IRet
+interface "IPaiement" as IPay
+interface "IRepository<T>" as IRepo
+interface "IPasserellePaiement" as IBank
+
+IHM ..> IRes : <<use>>
+IHM ..> ICon : <<use>>
+IHM ..> IRet : <<use>>
+IHM ..> IPay : <<use>>
+
+K_Res ..|> IRes
+K_Con ..|> ICon
+K_Ret ..|> IRet
+K_Pay ..|> IPay
+
+CTRL ..> DOM : <<use>>
+CTRL ..> IRepo : <<use>>
+DOM ..> IRepo : <<définit>>
+
+DAO ..|> IRepo : <<implement>>
+DAO --> DB : SQL / JDBC
+
+CTRL ..> IBank : <<use>>
+PAY ..|> IBank : <<implement>>
+PAY --> BANK : API HTTPS
+
+C_Res ..> K_Res
+C_Con ..> K_Con
+C_Ret ..> K_Ret
+C_Pay ..> K_Pay
+C_TB ..> K_Other
+
+legend bottom
+  Le composant « Accès aux données » implémente les interfaces IRéservationRepository, IVéhiculeRepository,
+  IContratRepository, IFactureRepository, IPaiementRepository (regroupées ici sous IRepository<T>).
+  Le composant IHM ne dépend que des interfaces de service ; les contrôleurs ne connaissent pas le SGBD.
+endlegend
+@enduml

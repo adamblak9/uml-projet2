@@ -1,0 +1,47 @@
+@startuml Q07a_etats_vehicule
+!include style.iuml
+title Q7 – Machine à états : Véhicule
+hide empty description
+skinparam state {
+  BackgroundColor #EAF2F8
+  BorderColor #2874A6
+  ArrowColor #2C3E50
+  ArrowFontSize 11
+  StartColor #1F618D
+  EndColor #1F618D
+  FontSize 12
+}
+
+state "Disponible" as Disponible
+state "Réservé" as Reserve
+state "En location" as EnLocation
+state "En maintenance" as EnMaintenance
+state "Hors service" as HorsService
+
+[*] --> Disponible : mise en service du véhicule
+
+Disponible --> Reserve : réservation confirmée [véhicule disponible sur la période] / affecter la réservation
+Reserve --> Disponible : annulation de la réservation [aucune autre réservation confirmée] / libérer le véhicule
+Reserve --> EnLocation : remise du véhicule [contrat signé et caution versée] / démarrer le contrat
+EnLocation --> Disponible : restitution sans maintenance [aucune réservation confirmée à venir] / clôturer le contrat
+EnLocation --> Reserve : restitution sans maintenance [réservation confirmée à venir] / clôturer le contrat
+EnLocation --> EnMaintenance : restitution avec dommages [réparation nécessaire] / créer la maintenance
+Disponible --> EnMaintenance : maintenance programmée [véhicule disponible] / créer la maintenance
+EnMaintenance --> Disponible : fin de maintenance [aucune réservation confirmée à venir] / remettre en service
+EnMaintenance --> Reserve : fin de maintenance [réservation confirmée à venir] / remettre en service
+Disponible --> HorsService : retrait du parc [décision du responsable]
+EnMaintenance --> HorsService : retrait du parc [véhicule irréparable]
+HorsService --> Disponible : remise en service [décision du responsable]
+
+note right of EnMaintenance
+  {RG06} Un véhicule EN_MAINTENANCE
+  ne peut pas être loué pendant
+  cette maintenance.
+end note
+
+note bottom of EnLocation
+  {RG15} Un seul contrat actif à la fois
+  par véhicule : l'état EN_LOCATION
+  est exclusif.
+end note
+@enduml

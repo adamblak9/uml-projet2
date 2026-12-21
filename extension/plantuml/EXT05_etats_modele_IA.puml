@@ -1,0 +1,46 @@
+@startuml EXT05_etats_modele_IA
+!include ../../plantuml/style.iuml
+title Extension IA – Machine à états : ModèleIA
+hide empty description
+skinparam state {
+  BackgroundColor #F5EEF8
+  BorderColor #7D3C98
+  ArrowColor #2C3E50
+  ArrowFontSize 11
+  StartColor #7D3C98
+  EndColor #7D3C98
+  FontSize 12
+}
+
+state "Brouillon" as Brouillon
+state "En évaluation" as EnEvaluation
+state "En production" as EnProduction
+state "Archivé" as Archive
+
+[*] --> Brouillon : déclaration du modèle [métadonnées complètes] / enregistrer nom, type, version, jeu de données
+
+Brouillon --> EnEvaluation : lancement de l'entraînement / exécuter le pipeline, créer une ExécutionEntraînement
+
+EnEvaluation --> EnProduction : validation [métriques ≥ seuil et tests d'équité OK] / publier la version, notifier le Data Scientist
+EnEvaluation --> Archive : abandon [métriques insuffisantes ou modèle obsolète] / archiver la version
+
+EnProduction --> EnEvaluation : dérive détectée [performance < seuil ou dérive des données] / déclencher le réentraînement (UC-IA7)
+EnProduction --> Archive : remplacement [nouvelle version promue EN_PRODUCTION] / retirer l'ancienne version
+
+Archive --> [*]
+
+note right of EnProduction
+  Invariants :
+  {RG18} une seule version EN_PRODUCTION
+  par type de modèle ;
+  {BNF14} version, métriques et traces
+  d'exécution conservées ;
+  {BNF16} métriques surveillées en continu.
+end note
+
+note bottom of EnEvaluation
+  Évaluation hors ligne : MAE / RMSE pour la prédiction,
+  précision / rappel / AUC pour la classification,
+  tests d'équité (BNF11) et explicabilité (BNF10).
+end note
+@enduml

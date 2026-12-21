@@ -1,0 +1,43 @@
+@startuml Q03a_dss_reservation_reussie
+!include style.iuml
+title Q3 – DSS : Réservation réussie
+autonumber
+skinparam sequenceMessageAlign center
+
+actor "Client" as Client
+actor "Employé" as Employe
+participant ":Système" as Sys <<boîte noire>>
+
+Client -> Sys : consulterDisponibilités(catégorie, dateDébut, dateFin)
+activate Sys
+Sys --> Client : véhiculesDisponibles(liste)
+deactivate Sys
+
+Client -> Sys : demanderRéservation(idVéhicule, dateDébut, dateFin, options)
+activate Sys
+Sys --> Client : montantPrévisionnel(montant)
+deactivate Sys
+
+opt   option complémentaire souhaitée
+    Client -> Sys : ajouterOption(codeOption)
+    activate Sys
+    Sys --> Client : montantPrévisionnel(montant)
+    deactivate Sys
+end
+
+Client -> Sys : confirmerDemande()
+activate Sys
+Sys --> Client : demandeEnregistrée(réfRéservation, statut = "En attente")
+deactivate Sys
+
+Employe -> Sys : accepterRéservation(réfRéservation)
+activate Sys
+Sys --> Employe : réservationConfirmée(réfRéservation, statut = "Confirmée")
+Sys --> Client : notification("Réservation confirmée")
+deactivate Sys
+
+note over Client, Sys
+  Le système vérifie la disponibilité du véhicule et l'absence de chevauchement
+  avant d'enregistrer la demande (RG04, RG05, RG06).
+end note
+@enduml

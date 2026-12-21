@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block titre %}Options de location{% endblock %}
+{% block contenu %}
+<div class="entete-page">
+  <div>
+    <div class="fil">Parc automobile / Options</div>
+    <h1>Options de location</h1>
+    <p class="sous-titre">Options proposées lors d'une réservation : leur tarif journalier s'ajoute au montant prévisionnel (H5).</p>
+  </div>
+</div>
+
+<div class="deux-colonnes">
+  <div class="carte">
+    {% if options %}
+    <div class="tableau-carte">
+      <table class="tableau">
+        <thead><tr><th>Code</th><th>Libellé</th><th class="droite">Tarif journalier</th><th></th></tr></thead>
+        <tbody>
+        {% for o in options %}
+          <tr>
+            <td><span class="etiquette">{{ o.code }}</span></td>
+            <td><strong>{{ o.libelle }}</strong></td>
+            <td class="droite">{{ o.tarif_journalier|dh }}</td>
+            <td><a class="btn btn-secondaire btn-petit" href="{{ url_for('parc.options', modifier=o.id) }}">Modifier</a></td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}<div class="vide">Aucune option enregistrée.</div>{% endif %}
+  </div>
+
+  <div class="carte carte-neuve">
+    <h2 class="section">{{ 'Modifier l\'option' if formulaire.option_id else 'Nouvelle option' }}</h2>
+    <form method="post" action="{{ url_for('parc.options') }}" class="formulaire">
+      <input type="hidden" name="option_id" value="{{ formulaire.option_id }}">
+      <div class="champ">
+        <label for="code">Code *</label>
+        <input type="text" id="code" name="code" value="{{ formulaire.code }}" required maxlength="20" placeholder="ex. OPT-GPS">
+      </div>
+      <div class="champ">
+        <label for="libelle">Libellé *</label>
+        <input type="text" id="libelle" name="libelle" value="{{ formulaire.libelle }}" required maxlength="80" placeholder="ex. GPS intégré">
+      </div>
+      <div class="champ">
+        <label for="tarif_journalier">Tarif journalier (DH) *</label>
+        <input type="text" id="tarif_journalier" name="tarif_journalier" value="{{ formulaire.tarif_journalier }}" required inputmode="decimal" placeholder="ex. 30">
+      </div>
+      <div class="actions">
+        <button class="btn" type="submit">{{ 'Enregistrer' if formulaire.option_id else 'Ajouter l\'option' }}</button>
+        {% if formulaire.option_id %}<a class="btn btn-secondaire" href="{{ url_for('parc.options') }}">Annuler</a>{% endif %}
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

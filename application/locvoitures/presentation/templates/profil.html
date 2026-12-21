@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% block titre %}Mon profil{% endblock %}
+{% block contenu %}
+<div class="entete-page">
+  <div>
+    <div class="fil"><a href="{{ url_for('principal.index') }}">Accueil</a> / Profil</div>
+    <h1>Mon profil</h1>
+    <p class="sous-titre">{{ utilisateur.prenom }} {{ utilisateur.nom }} — {{ utilisateur.role.label }} · {{ utilisateur.email }}</p>
+  </div>
+</div>
+
+{% if utilisateur.role.value == 'CLIENT' %}
+<div class="deux-colonnes">
+  <div class="carte">
+    <div class="carte-entete"><h2>Informations personnelles</h2><span class="petit">Inscrit le {{ utilisateur.date_inscription|datefr }}</span></div>
+    <form method="post" action="{{ url_for('principal.profil') }}" class="formulaire">
+      <input type="hidden" name="action" value="profil">
+      <div class="rangee">
+        <div class="champ">
+          <label for="prenom">Prénom *</label>
+          <input type="text" id="prenom" name="prenom" value="{{ utilisateur.prenom }}" required maxlength="80">
+        </div>
+        <div class="champ">
+          <label for="nom">Nom *</label>
+          <input type="text" id="nom" name="nom" value="{{ utilisateur.nom }}" required maxlength="80">
+        </div>
+      </div>
+      <div class="rangee">
+        <div class="champ">
+          <label for="email">Adresse email</label>
+          <input type="email" id="email" value="{{ utilisateur.email }}" disabled>
+          <div class="aide">L'adresse email sert d'identifiant de connexion et n'est pas modifiable ici.</div>
+        </div>
+        <div class="champ">
+          <label for="date_naissance">Date de naissance</label>
+          <input type="date" id="date_naissance" name="date_naissance" value="{{ utilisateur.date_naissance.isoformat() if utilisateur.date_naissance else '' }}">
+        </div>
+      </div>
+      <div class="rangee">
+        <div class="champ">
+          <label for="telephone">Téléphone</label>
+          <input type="text" id="telephone" name="telephone" value="{{ utilisateur.telephone }}" maxlength="30">
+        </div>
+        <div class="champ">
+          <label for="adresse">Adresse</label>
+          <input type="text" id="adresse" name="adresse" value="{{ utilisateur.adresse }}" maxlength="255">
+        </div>
+      </div>
+      <div class="actions"><button class="btn" type="submit">Enregistrer les modifications</button></div>
+    </form>
+  </div>
+
+  <div class="colonne">
+    <div class="carte">
+      <div class="carte-entete"><h2>Permis de conduire</h2>
+        {% if utilisateur.permis %}
+          {% if utilisateur.permis.date_expiration > aujourd_hui %}
+            <span class="badge badge-ok">Valide</span>
+          {% else %}
+            <span class="badge badge-danger">Expiré</span>
+          {% endif %}
+        {% else %}
+          <span class="badge badge-warn">Non enregistré</span>
+        {% endif %}
+      </div>
+      {% if utilisateur.permis %}
+        <dl class="fiche" style="margin-bottom:0.9rem">
+          <dt>Numéro</dt><dd class="numero">{{ utilisateur.permis.numero }}</dd>
+          <dt>Catégorie</dt><dd>{{ utilisateur.permis.categorie }}</dd>
+          <dt>Délivré le</dt><dd>{{ utilisateur.permis.date_delivrance|datefr }}</dd>
+          <dt>Expire le</dt><dd>{{ utilisateur.permis.date_expiration|datefr }}</dd>
+        </dl>
+        {% if utilisateur.permis.date_expiration <= aujourd_hui %}
+          <div class="encart encart-rouge" style="margin-bottom:0.9rem">
+            Permis expiré : un permis valide est obligatoire pour établir un contrat (RG09).
+          </div>
+        {% endif %}
+      {% else %}
+        <div class="encart encart-bleu" style="margin-bottom:0.9rem">
+          Aucun permis enregistré. Vous pouvez réserver un véhicule, mais le permis valide sera contrôlé à l'établissement du contrat (RG09, H10).
+        </div>
+      {% endif %}
+      <form method="post" action="{{ url_for('principal.profil') }}" class="formulaire">
+        <input type="hidden" name="action" value="permis">
+        <div class="rangee">
+          <div class="champ">
+            <label for="numero">Numéro du permis *</label>
+            <input type="text" id="numero" name="numero" value="{{ utilisateur.permis.numero if utilisateur.permis else '' }}" required maxlength="50" placeholder="ex. P-123456">
+          </div>
+          <div class="champ">
+            <label for="categorie">Catégorie</label>
+            <input type="text" id="categorie" name="categorie" value="{{ utilisateur.permis.categorie if utilisateur.permis else 'B' }}" maxlength="10">
+          </div>
+        </div>
+        <div class="rangee">
+          <div class="champ">
+            <label for="date_delivrance">Date de délivrance *</label>
+            <input type="date" id="date_delivrance" name="date_delivrance" value="{{ utilisateur.permis.date_delivrance.isoformat() if utilisateur.permis else '' }}" required>
+          </div>
+          <div class="champ">
+            <label for="date_expiration">Date d'expiration *</label>
+            <input type="date" id="date_expiration" name="date_expiration" value="{{ utilisateur.permis.date_expiration.isoformat() if utilisateur.permis else '' }}" required>
+          </div>
+        </div>
+        <div class="actions"><button class="btn btn-or" type="submit">{{ 'Mettre à jour le permis' if utilisateur.permis else 'Enregistrer le permis' }}</button></div>
+      </form>
+    </div>
+  </div>
+</div>
+{% else %}
+<div class="carte" style="max-width:680px">
+  <h2 class="section">Compte du personnel</h2>
+  <dl class="fiche">
+    <dt>Nom complet</dt><dd>{{ utilisateur.prenom }} {{ utilisateur.nom }}</dd>
+    <dt>Rôle</dt><dd>{{ utilisateur.role.label }}</dd>
+    <dt>Email</dt><dd>{{ utilisateur.email }}</dd>
+    <dt>Matricule</dt><dd>{{ utilisateur.matricule or '—' }}</dd>
+    <dt>Date d'embauche</dt><dd>{{ utilisateur.date_embauche|datefr }}</dd>
+    <dt>Téléphone</dt><dd>{{ utilisateur.telephone or '—' }}</dd>
+  </dl>
+</div>
+{% endif %}
+{% endblock %}

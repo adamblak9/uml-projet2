@@ -1,0 +1,155 @@
+@startuml Q09b_classes_conception_application
+!include style.iuml
+title Q9 (3/3) – Classes de conception : présentation, application et dépendances aux interfaces
+
+hide circle
+hide empty members
+skinparam classAttributeIconSize 0
+skinparam nodesep 25
+skinparam ranksep 55
+skinparam class {
+  BackgroundColor #FDFEFE
+  BorderColor #1F618D
+  ArrowColor #2C3E50
+  HeaderBackgroundColor #D6EAF8
+}
+
+package "Présentation (boundary)" #F4F9FD {
+  class "IHMRéservation" as IHMRéservation <<boundary>> {
+    + consulterDisponibilités(codeCatégorie, début, fin)
+    + saisirDemande(immatriculation, début, fin, options)
+    + ajouterOption(codeOption)
+    + confirmerDemande()
+    + accepterRéservation(numRéservation)
+    + afficherVéhiculesDisponibles(véhicules)
+    + afficherMontantPrévisionnel(montant)
+    + afficherConfirmation(numRéservation, statut)
+    + afficherRefus(motif)
+  }
+  class "IHMContrat" as IHMContrat <<boundary>> {
+    + rechercherRéservation(numRéservation)
+    + vérifierPermis(idClient)
+    + saisirInfosContrat(kmInitial, carburantInitial, caution, conditions)
+    + signerContrat(numContrat, signature)
+    + encaisserCaution(numContrat, modePaiement)
+    + afficherContrat(contrat)
+    + afficherRefus(motif)
+  }
+  class "IHMRetour" as IHMRetour <<boundary>> {
+    + rechercherContratActif(numContrat)
+    + saisirRetour(numContrat, dateEffective, kmFinal, carburantFinal, dommages)
+    + afficherFacture(facture)
+    + afficherÉtatVéhicule(état)
+    + afficherErreur(message)
+  }
+  class "IHMPaiement" as IHMPaiement <<boundary>> {
+    + consulterFacture(numFacture)
+    + saisirPaiement(montant, modePaiement, numCarte)
+    + afficherFacture(facture)
+    + afficherPaiement(paiement, soldeRestant)
+    + afficherErreur(message)
+  }
+}
+
+package "Application (control)" #FDF6EC {
+  class "CtrlAuthentification" as CtrlAuth <<control>> {
+    + inscrireClient(données) : Client
+    + authentifier(email, motDePasse) : Utilisateur
+    + enregistrerPermis(idClient, permis) : void
+  }
+  class "CtrlRéservation" as CtrlRes <<control>> {
+    + consulterDisponibilités(codeCatégorie, début, fin) : List<Véhicule>
+    + demanderRéservation(idClient, immatriculation, début, fin, options) : Réservation
+    + ajouterOption(réservation, codeOption) : Montant
+    + confirmerDemande(réservation) : String
+    + accepterRéservation(numRéservation) : void
+    + refuserRéservation(numRéservation, motif) : void
+    + annulerRéservation(numRéservation) : void
+    - vérifierDisponibilité(véhicule, début, fin) : bool
+    - calculerMontantPrévisionnel(réservation) : Montant
+  }
+  class "CtrlContrat" as CtrlCon <<control>> {
+    + rechercherRéservation(numRéservation) : Réservation
+    + vérifierPermis(idClient) : bool
+    + établirContrat(numRéservation, kmInitial, carburantInitial, caution, conditions) : Contrat
+    + enregistrerSignature(numContrat, signature) : void
+    + encaisserCaution(numContrat, modePaiement) : void
+    + remettreVéhicule(numContrat) : void
+  }
+  class "CtrlRetour" as CtrlRet <<control>> {
+    + rechercherContratActif(numContrat) : Contrat
+    + enregistrerRetour(numContrat, dateEffective, kmFinal, carburantFinal, dommages) : Facture
+    - créerMaintenance(véhicule, type, dommages) : Maintenance
+  }
+  class "CtrlPaiement" as CtrlPay <<control>> {
+    + consulterFacture(numFacture) : Facture
+    + enregistrerPaiement(numFacture, montant, modePaiement, numCarte) : Paiement
+  }
+  class "CtrlParc" as CtrlParc <<control>> {
+    + ajouterVéhicule(véhicule, codeCatégorie) : void
+    + modifierVéhicule(immatriculation, données) : void
+    + retirerVéhicule(immatriculation) : void
+    + programmerMaintenance(immatriculation, type, début, finPrévue) : Maintenance
+  }
+  class "CtrlTableauDeBord" as CtrlTB <<control>> {
+    + véhiculesDisponibles() : List<Véhicule>
+    + locationsEnCours() : List<Contrat>
+    + tauxUtilisationParc() : Pourcentage
+    + chiffreAffairesMensuel(mois, année) : Montant
+    + véhiculesEnMaintenance() : List<Véhicule>
+    + facturesNonRéglées() : List<Facture>
+  }
+}
+
+package "Interfaces (couche domaine)" #FEF9E7 {
+  interface "ICalculateurFrais" as ICalc {
+  }
+  interface "IPasserellePaiement" as IPass {
+  }
+  interface "IRéservationRepository" as IResRepo {
+  }
+  interface "IVéhiculeRepository" as IVehRepo {
+  }
+  interface "IContratRepository" as IConRepo {
+  }
+  interface "IFactureRepository" as IFacRepo {
+  }
+  interface "IPaiementRepository" as IPayRepo {
+  }
+}
+
+' ================== Dépendances présentation -> application ==================
+IHMRéservation ..> CtrlRes : <<use>>
+IHMContrat ..> CtrlCon : <<use>>
+IHMRetour ..> CtrlRet : <<use>>
+IHMPaiement ..> CtrlPay : <<use>>
+
+' ================== Dépendances application -> interfaces ==================
+CtrlRes ..> IResRepo
+CtrlRes ..> IVehRepo
+CtrlCon ..> IConRepo
+CtrlCon ..> IResRepo
+CtrlCon ..> IVehRepo
+CtrlRet ..> IConRepo
+CtrlRet ..> IFacRepo
+CtrlRet ..> ICalc
+CtrlPay ..> IFacRepo
+CtrlPay ..> IPayRepo
+CtrlPay ..> IPass
+CtrlParc ..> IVehRepo
+CtrlTB ..> IFacRepo
+CtrlTB ..> IConRepo
+
+note bottom of CtrlAuth
+  CtrlAuthentification, CtrlParc et CtrlTableauDeBord
+  s'appuient sur les mêmes principes ; leurs signatures
+  utilisent les entités du domaine (Client, Utilisateur,
+  Véhicule, Maintenance, Contrat, Facture).
+end note
+
+legend bottom
+  Stéréotypes BCE : <<boundary>> = interface de dialogue ; <<control>> = coordination des cas d'utilisation ;
+  entités métier = classes du domaine (voir Q9 1/3).
+  Les interfaces (services et repositories) sont détaillées dans Q9 2/3 ; les flèches en pointillés représentent des dépendances «use».
+endlegend
+@enduml

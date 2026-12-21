@@ -1,0 +1,198 @@
+@startuml EXT02_classes_domaine_IA
+!include ../../plantuml/style.iuml
+title Extension IA – Diagramme de classes du domaine étendu\nCœur « location » existant (Q4) + paquetage « intelligence »
+
+hide circle
+hide empty members
+skinparam classAttributeIconSize 0
+skinparam nodesep 28
+skinparam ranksep 55
+skinparam class {
+  BackgroundColor #FDFEFE
+  BorderColor #1F618D
+  ArrowColor #2C3E50
+  HeaderBackgroundColor #D6EAF8
+}
+skinparam enum {
+  BackgroundColor #FEF9E7
+  BorderColor #B7950B
+}
+
+package "Cœur location – existant Q4 (extraits)" #F4F9FD {
+  abstract class Utilisateur
+  class Client {
+    - idUtilisateur : Identifiant
+    - email : Email
+  }
+  class Employé
+  class Responsable
+  class Catégorie {
+    - codeCatégorie : Identifiant
+    - libellé : Texte
+    - tarifJournalier : Montant
+  }
+  class Véhicule {
+    - immatriculation : Immatriculation
+    - année : Année
+    - kilométrageActuel : Entier
+    - état : ÉtatVéhicule
+  }
+  class Réservation {
+    - numéroRéservation : Identifiant
+    - dateDébut : Date
+    - dateFin : Date
+    - statut : StatutRéservation
+    - tarifJournalierAppliqué : Montant [0..1]
+    - coefficientTarifaire : Décimal [0..1]
+  }
+  class Contrat {
+    - numéroContrat : Identifiant
+    - statut : StatutContrat
+  }
+  class Maintenance {
+    - numéroMaintenance : Identifiant
+    - type : TypeMaintenance
+    - dateDébut : Date
+    - dateFinPrévue : Date
+    - dateFinRéelle : Date [0..1]
+  }
+}
+
+package "Intelligence artificielle – extension" #F5EEF8 {
+  class ModèleIA {
+    - idModèle : Identifiant
+    - nom : Texte
+    - type : TypeModèleIA
+    - version : Texte
+    - dateEntraînement : Date
+    - métriques : Texte
+    - statut : StatutModèleIA
+  }
+  class PrévisionDemande {
+    - idPrévision : Identifiant
+    - période : IntervalleDates
+    - valeurPrédite : Entier
+    - borneBasse : Entier
+    - borneHaute : Entier
+    - dateCalcul : DateHeure
+  }
+  class PropositionTarifaire {
+    - idProposition : Identifiant
+    - période : IntervalleDates
+    - tarifBase : Montant
+    - coefficient : Décimal
+    - tarifProposé : Montant
+    - justification : Texte
+    - statut : StatutProposition
+    - dateCalcul : DateHeure
+  }
+  class Recommandation {
+    - idRecommandation : Identifiant
+    - dateCalcul : DateHeure
+    - score : Décimal
+    - rang : Entier
+    - explication : Texte
+  }
+  class ScoreRisqueMaintenance {
+    - idScore : Identifiant
+    - dateCalcul : DateHeure
+    - horizon : Durée
+    - probabilitéPanne : Pourcentage
+    - niveauRisque : NiveauRisque
+    - facteursContributifs : Texte
+  }
+  class ExécutionEntraînement {
+    - idExécution : Identifiant
+    - date : DateHeure
+    - jeuDeDonnées : Texte
+    - durée : Durée
+    - métriques : Texte
+    - statut : Texte
+  }
+
+  enum TypeModèleIA {
+    PRÉDICTION_DEMANDE
+    TARIFICATION
+    RECOMMANDATION
+    MAINTENANCE_PRÉDICTIVE
+  }
+  enum StatutModèleIA {
+    BROUILLON
+    EN_ÉVALUATION
+    EN_PRODUCTION
+    ARCHIVÉ
+  }
+  enum StatutProposition {
+    CALCULÉE
+    VALIDÉE
+    REJETÉE
+    APPLIQUÉE
+    EXPIRÉE
+  }
+  enum NiveauRisque {
+    FAIBLE
+    MOYEN
+    ÉLEVÉ
+  }
+}
+
+' ================== Héritage et associations existants (extraits) ==================
+Utilisateur <|-- Client
+Utilisateur <|-- Employé
+Employé <|-- Responsable
+
+Client "1" -- "0..*" Réservation : effectue >
+Catégorie "1" -- "0..*" Véhicule : classe >
+Véhicule "1" -- "0..*" Réservation : est réservé par >
+Réservation "1" -- "0..1" Contrat : donne lieu à >
+Véhicule "1" *-- "0..*" Maintenance : fait l'objet de >
+Responsable "1" -- "0..*" Maintenance : programme >
+
+' ================== Associations de l'extension IA ==================
+ModèleIA "1" -- "0..*" PrévisionDemande : produit >
+ModèleIA "1" -- "0..*" PropositionTarifaire : produit >
+ModèleIA "1" -- "0..*" Recommandation : produit >
+ModèleIA "1" -- "0..*" ScoreRisqueMaintenance : produit >
+ModèleIA "1" *-- "0..*" ExécutionEntraînement : journalise >
+
+Catégorie "1" -- "0..*" PrévisionDemande : concerne >
+Catégorie "1" -- "0..*" PropositionTarifaire : porte sur >
+
+Client "1" -- "0..*" Recommandation : reçoit >
+Véhicule "1" -- "0..*" Recommandation : est proposé dans >
+Véhicule "1" -- "0..*" ScoreRisqueMaintenance : évalué par >
+
+Réservation "0..1" -- "0..1" PropositionTarifaire : applique >
+Maintenance "0..1" -- "0..1" ScoreRisqueMaintenance : justifie >
+Responsable "0..1" -- "0..*" PropositionTarifaire : valide >
+
+note right of Réservation
+  Extension : tarifJournalierAppliqué et
+  coefficientTarifaire figent le tarif au moment
+  de la réservation (comme LigneOption).
+  Aucun recalcul rétroactif des factures.
+end note
+
+note bottom of ModèleIA
+  Une seule version EN_PRODUCTION par type
+  de modèle ; chaque production IA référence
+  le modèle et sa version (RG18, BNF14).
+end note
+
+note bottom of PropositionTarifaire
+  {RG16} tarifBase × 0,80 ≤ tarifProposé ≤ tarifBase × 1,20
+  (bornes fixées par le responsable) ; statut VALIDÉE
+  obligatoire avant application.
+end note
+
+note bottom of ScoreRisqueMaintenance
+  {RG17} Aide à la décision : la programmation
+  de la maintenance reste une décision humaine.
+end note
+
+legend bottom
+  Les classes du paquetage « Cœur location » sont des extraits de Q4 : seuls les attributs utiles
+  à l'extension sont répétés (les attributs complets et les énumérations figurent dans Q4).
+  Les classes violettes et les associations en gras constituent l'ajout de l'extension.
+endlegend
+@enduml

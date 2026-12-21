@@ -1,0 +1,75 @@
+@startuml Q06a_activite_reservation
+!include style.iuml
+title Q6 – Diagramme d'activité : processus de réservation
+skinparam activity {
+  BackgroundColor #EAF2F8
+  BorderColor #2874A6
+  DiamondBackgroundColor #FEF9E7
+  DiamondBorderColor #B7950B
+  ArrowColor #2C3E50
+  PartitionBorderColor #1F618D
+  PartitionBorderThickness 1.5
+  SwimlaneBorderColor #1F618D
+  SwimlaneBorderThickness 1.5
+  FontSize 11
+}
+skinparam swimlaneWidth same
+
+|Client|
+start
+:Choisir la catégorie et les dates (dateDébut < dateFin);
+:Choisir un véhicule et les options éventuelles;
+
+repeat
+  |Système|
+  :Vérifier la disponibilité du véhicule
+  (RG04 : pas de chevauchement ; RG06 : hors maintenance);
+  if (Véhicule disponible sur la période ?) then (non)
+    :Proposer des véhicules alternatifs;
+    |Client|
+    :Choisir un véhicule alternatif ou renoncer;
+  endif
+repeat while (Véhicule indisponible et le client\nchoisit une alternative ?) is (oui)
+
+|Système|
+if (Un véhicule disponible a été retenu ?) then (non)
+  :Enregistrer l'abandon de la demande;
+  |Client|
+  :Recevoir la notification de refus;
+  stop
+else (oui)
+  :Calculer le montant prévisionnel
+  (tarif journalier × nombre de jours + options);
+  |Client|
+  :Consulter le montant prévisionnel;
+  if (Confirmer la demande ?) then (non)
+    |Système|
+    :Enregistrer l'annulation de la demande;
+    |Client|
+    :Recevoir la notification d'annulation;
+    stop
+  else (oui)
+    |Système|
+    :Enregistrer la réservation (statut = EN_ATTENTE, RG03);
+    :Notifier l'employé qu'une demande est à traiter;
+    |Employé|
+    :Examiner la demande de réservation;
+    if (Accepter la réservation ?) then (non)
+      |Système|
+      :Passer la réservation à REFUSÉE et enregistrer le motif;
+      :Notifier le client du refus;
+      |Client|
+      :Recevoir la notification de refus;
+      stop
+    else (oui)
+      |Système|
+      :Passer la réservation à CONFIRMÉE;
+      :Passer le véhicule à l'état RÉSERVÉ (RG04);
+      :Notifier le client;
+      |Client|
+      :Recevoir la confirmation de réservation;
+      stop
+    endif
+  endif
+endif
+@enduml

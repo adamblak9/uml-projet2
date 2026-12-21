@@ -1,0 +1,41 @@
+@startuml Q07c_etats_contrat
+!include style.iuml
+title Q7 – Machine à états : Contrat
+hide empty description
+skinparam state {
+  BackgroundColor #EAF2F8
+  BorderColor #2874A6
+  ArrowColor #2C3E50
+  ArrowFontSize 11
+  StartColor #1F618D
+  EndColor #1F618D
+  FontSize 12
+}
+
+state "En préparation" as EnPreparation
+state "Actif" as Actif
+state "Clôturé" as Cloture
+state "Annulé" as Annule
+
+[*] --> EnPreparation : création du contrat [réservation confirmée] / renseigner client, véhicule, dates, kilométrage initial, carburant, caution et conditions
+
+EnPreparation --> Actif : signature et caution versée [permis valide (RG09) et réservation confirmée] / enregistrer la signature et la caution, remettre le véhicule, passer le véhicule EN_LOCATION
+EnPreparation --> Annule : désistement du client [avant signature] / libérer la réservation
+
+Actif --> Cloture : restitution du véhicule [kilométrageFinal ≥ kilométrageInitial (RG10)] / enregistrer le retour, clôturer le contrat, générer la facture
+
+Cloture --> [*]
+Annule --> [*]
+
+note right of Actif
+  Invariants :
+  {RG08} un seul client et un seul véhicule ;
+  {RG15} un seul contrat ACTIF par véhicule ;
+  la caution est versée et le véhicule est remis au client.
+end note
+
+note bottom of Cloture
+  {RG11} Un contrat CLÔTURÉ donne lieu
+  à exactement une facture.
+end note
+@enduml

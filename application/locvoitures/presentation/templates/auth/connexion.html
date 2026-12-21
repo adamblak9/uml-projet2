@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block titre %}Connexion{% endblock %}
+{% block contenu %}
+<div class="page-auth">
+  <div>
+    <div class="auth-titre">
+      <h1>Gestion de l'agence de location</h1>
+      <p>Application de démonstration fidèle au modèle UML : réservations, contrats, retours, factures et paiements.</p>
+    </div>
+    <div class="auth-carte">
+      <h2 class="section">Connexion</h2>
+      <form method="post" action="{{ url_for('auth.connexion') }}" class="formulaire">
+        <input type="hidden" name="suivant" value="{{ suivant }}">
+        <div class="champ">
+          <label for="email">Adresse email</label>
+          <input type="email" id="email" name="email" value="{{ email }}" required autofocus placeholder="ex. client@demo.ma">
+        </div>
+        <div class="champ">
+          <label for="mot_de_passe">Mot de passe</label>
+          <input type="password" id="mot_de_passe" name="mot_de_passe" required placeholder="••••••••">
+        </div>
+        <div class="actions">
+          <button class="btn btn-large" type="submit">Se connecter</button>
+        </div>
+      </form>
+      <hr class="séparateur">
+      <p class="petit">Nouveau client ? <a href="{{ url_for('auth.inscription') }}">Créer un compte client</a></p>
+    </div>
+  </div>
+
+  <aside class="auth-aside">
+    <h2>Comptes de démonstration</h2>
+    <p>Mot de passe unique : <code>demo1234</code>. Chaque rôle donne accès à un espace différent.</p>
+    <div class="compte-demo"><code>responsable@demo.ma</code><span>Responsable — parc, maintenance, tableau de bord</span></div>
+    <div class="compte-demo"><code>employe@demo.ma</code><span>Employé — réservations, contrats, retours, paiements</span></div>
+    <div class="compte-demo"><code>client@demo.ma</code><span>Client — Ahmed El Amrani (permis valide)</span></div>
+    <div class="compte-demo"><code>client2@demo.ma</code><span>Client — Youssef Berrada (demande en attente, facture impayée)</span></div>
+    <div class="compte-demo"><code>client3@demo.ma</code><span>Client — Nadia Chraibi (permis expiré : teste RG09)</span></div>
+    <h2 style="margin-top:1.2rem">Règles de gestion implémentées</h2>
+    <p>RG01 à RG15 : immatriculation unique, chevauchement des réservations confirmées, maintenance, permis valide, kilométrage, paiements partiels, etc. Voir le README de l'application.</p>
+  </aside>
+</div>
+{% endblock %}

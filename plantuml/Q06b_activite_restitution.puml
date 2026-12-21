@@ -1,0 +1,67 @@
+@startuml Q06b_activite_restitution
+!include style.iuml
+title Q6 – Diagramme d'activité : processus de restitution
+skinparam activity {
+  BackgroundColor #EAF2F8
+  BorderColor #2874A6
+  DiamondBackgroundColor #FEF9E7
+  DiamondBorderColor #B7950B
+  ArrowColor #2C3E50
+  PartitionBorderColor #1F618D
+  PartitionBorderThickness 1.5
+  SwimlaneBorderColor #1F618D
+  SwimlaneBorderThickness 1.5
+  FontSize 11
+}
+skinparam swimlaneWidth same
+
+|Client|
+start
+:Ramener le véhicule à l'agence;
+
+|Employé|
+:Identifier le client et retrouver le contrat actif;
+:Vérifier l'état apparent du véhicule;
+
+repeat
+  :Relever la date effective de restitution,
+  le kilométrage final et le niveau de carburant final;
+  |Système|
+  :Vérifier que kilométrageFinal ≥ kilométrageInitial (RG10);
+  if (Kilométrage valide ?) then (non)
+    |Employé|
+    :Corriger la saisie du kilométrage;
+  endif
+repeat while (Kilométrage invalide ?) is (oui)
+
+|Employé|
+:Saisir les dommages éventuels constatés;
+
+|Système|
+:Calculer les frais de retard
+si dateEffective > dateFinPrévue (RG13);
+:Calculer les frais de carburant manquant
+si niveauCarburantFinal < niveauCarburantInitial;
+:Calculer les frais de dommages éventuels;
+:Générer la facture définitive (statut = ÉMISE) (RG11);
+:Clôturer le contrat (statut = CLÔTURÉ);
+:Enregistrer le retour et mettre à jour le kilométrage du véhicule;
+
+if (Dommages nécessitant une réparation ?) then (oui)
+  :Créer une maintenance et passer le véhicule à EN_MAINTENANCE (RG06);
+else (non)
+  if (Réservation confirmée à venir sur ce véhicule ?) then (oui)
+    :Passer le véhicule à RÉSERVÉ;
+  else (non)
+    :Passer le véhicule à DISPONIBLE;
+  endif
+endif
+
+|Employé|
+:Remettre la facture définitive au client;
+
+|Client|
+:Prendre connaissance du montant à régler
+(le paiement est traité par le cas d'utilisation « Régler une facture »);
+stop
+@enduml

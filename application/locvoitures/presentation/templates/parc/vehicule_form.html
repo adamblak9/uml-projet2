@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block titre %}{{ 'Modifier un véhicule' if vehicule else 'Ajouter un véhicule' }}{% endblock %}
+{% block contenu %}
+<div class="entete-page">
+  <div>
+    <div class="fil"><a href="{{ url_for('parc.vehicules') }}">Véhicules</a> / {{ 'Modification' if vehicule else 'Ajout' }}</div>
+    <h1>{{ 'Modifier ' ~ vehicule.designation if vehicule else 'Ajouter un véhicule au parc' }}</h1>
+  </div>
+</div>
+<div class="carte" style="max-width:760px">
+  <form method="post" action="{{ url_for('parc.vehicule_modifier', vehicule_id=vehicule.id) if vehicule else url_for('parc.vehicule_nouveau') }}" class="formulaire">
+    <div class="rangee">
+      <div class="champ">
+        <label for="immatriculation">Immatriculation *</label>
+        <input type="text" id="immatriculation" name="immatriculation" value="{{ formulaire.immatriculation }}" required maxlength="30" placeholder="ex. 12345-A-6">
+        <div class="aide">Unique dans tout le parc (RG01).</div>
+      </div>
+      <div class="champ">
+        <label for="categorie_id">Catégorie *</label>
+        <select id="categorie_id" name="categorie_id" required>
+          <option value="">— Choisir —</option>
+          {% for c in categories %}
+            <option value="{{ c.id }}" {{ 'selected' if formulaire.categorie_id|string == c.id|string else '' }}>{{ c.libelle }} — {{ c.tarif_journalier|dh }}/jour</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+    <div class="rangee">
+      <div class="champ">
+        <label for="marque">Marque *</label>
+        <input type="text" id="marque" name="marque" value="{{ formulaire.marque }}" required maxlength="60" placeholder="ex. Toyota">
+      </div>
+      <div class="champ">
+        <label for="modele">Modèle *</label>
+        <input type="text" id="modele" name="modele" value="{{ formulaire.modele }}" required maxlength="60" placeholder="ex. Yaris">
+      </div>
+    </div>
+    <div class="rangee">
+      <div class="champ">
+        <label for="annee">Année *</label>
+        <input type="number" id="annee" name="annee" value="{{ formulaire.annee }}" required min="1980" max="2100" placeholder="ex. 2022">
+      </div>
+      <div class="champ">
+        <label for="kilometrage_actuel">Kilométrage actuel (km) *</label>
+        <input type="number" id="kilometrage_actuel" name="kilometrage_actuel" value="{{ formulaire.kilometrage_actuel }}" required min="0" placeholder="ex. 45000">
+      </div>
+    </div>
+    {% if vehicule %}
+    <div class="encart encart-bleu">État actuel : <span class="badge {{ vehicule.etat.value|badge }}">{{ vehicule.etat.label }}</span> — l'état est géré automatiquement par les réservations, contrats, retours et maintenances.</div>
+    {% endif %}
+    <div class="actions">
+      <button class="btn" type="submit">{{ 'Enregistrer les modifications' if vehicule else 'Ajouter le véhicule' }}</button>
+      <a class="btn btn-secondaire" href="{{ url_for('parc.vehicules') }}">Annuler</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

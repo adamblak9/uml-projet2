@@ -1,0 +1,132 @@
+@startuml Q05_diagramme_objets
+!include style.iuml
+title Q5 – Diagramme d'objets\nLocation d'une Toyota Yaris par Ahmed El Amrani (10 au 15 janvier 2027)
+
+hide empty members
+skinparam nodesep 30
+skinparam ranksep 45
+skinparam object {
+  BackgroundColor #FDFEFE
+  BorderColor #1F618D
+  ArrowColor #2C3E50
+  HeaderBackgroundColor #D6EAF8
+  FontColor #1B4F72
+}
+
+object "ahmed : Client" as Ahmed {
+  idUtilisateur = "CL-001"
+  nom = "El Amrani"
+  prénom = "Ahmed"
+  email = "ahmed.elamrani@email.ma"
+  téléphone = "06 12 34 56 78"
+  dateInscription = 05/01/2027
+}
+
+object "permisAhmed : PermisConduire" as Permis {
+  numéroPermis = "P-2024-7788"
+  dateDélivrance = 12/03/2024
+  dateExpiration = 12/03/2029
+  catégoriePermis = "B"
+}
+
+object "eco : Catégorie" as Categorie {
+  codeCatégorie = "CAT-ECO"
+  libellé = "Économique"
+  tarifJournalier = 300 DH
+  description = "Citadines et compactes"
+}
+
+object "yaris : Véhicule" as Vehicule {
+  immatriculation = "12345-A-6"
+  marque = "Toyota"
+  modèle = "Yaris"
+  année = 2023
+  kilométrageActuel = 27 350
+  état = DISPONIBLE
+}
+
+object "resa : Réservation" as Reservation {
+  numéroRéservation = "RES-2027-0042"
+  dateCréation = 03/01/2027
+  dateDébut = 10/01/2027
+  dateFin = 15/01/2027
+  statut = HONORÉE
+  montantPrévisionnel = 1 500 DH
+}
+
+object "karim : Employé" as Employe {
+  idUtilisateur = "EM-007"
+  matricule = "EMP-007"
+  nom = "Bennani"
+  prénom = "Karim"
+  dateEmbauche = 01/09/2022
+}
+
+object "contrat : Contrat" as Contrat {
+  numéroContrat = "CTR-2027-0042"
+  dateÉtablissement = 10/01/2027
+  dateDébut = 10/01/2027
+  dateFinPrévue = 15/01/2027
+  kilométrageInitial = 27 000
+  niveauCarburantInitial = PLEIN
+  montantCaution = 3 000 DH
+  cautionVersée = vrai
+  conditionsLocation = "Conditions standard"
+  statut = CLÔTURÉ
+}
+
+object "retour : Retour" as Retour {
+  dateEffective = 15/01/2027
+  kilométrageFinal = 27 350
+  niveauCarburantFinal = PLEIN
+  dommagesConstatés = faux
+  descriptionDommages = "—"
+}
+
+object "facture : Facture" as Facture {
+  numéroFacture = "FAC-2027-0042"
+  dateÉmission = 15/01/2027
+  montantLocation = 1 500 DH
+  fraisRetard = 0 DH
+  fraisDommages = 0 DH
+  fraisCarburant = 0 DH
+  montantTotal = 1 500 DH
+  statut = RÉGLÉE
+  soldeRestant = 0 DH
+}
+
+object "paiement1 : Paiement" as Paiement1 {
+  numéroPaiement = "PAY-001"
+  datePaiement = 15/01/2027
+  montant = 1 000 DH
+  modePaiement = CARTE
+  référenceTransaction = "AUTH-88421"
+}
+
+object "paiement2 : Paiement" as Paiement2 {
+  numéroPaiement = "PAY-002"
+  datePaiement = 15/01/2027
+  montant = 500 DH
+  modePaiement = ESPÈCES
+  référenceTransaction = "—"
+}
+
+' ================== Liens ==================
+Ahmed -- Permis : possède >
+Categorie -- Vehicule : classe >
+Ahmed -- Reservation : effectue >
+Vehicule -- Reservation : est réservé par >
+Reservation -- Contrat : donne lieu à >
+Ahmed -- Contrat : conclut >
+Vehicule -- Contrat : est loué dans >
+Employe -- Contrat : établit >
+Contrat -- Retour : est clôturé par >
+Contrat -- Facture : donne lieu à >
+Facture -- Paiement1 : est réglée par >
+Facture -- Paiement2 : est réglée par >
+
+note bottom of Facture
+  5 jours × 300 DH = 1 500 DH ; aucun frais (retour dans les délais, sans dommage, carburant PLEIN).
+  1 500 DH − (1 000 DH + 500 DH) = 0 DH de solde restant => statut RÉGLÉE.
+end note
+@enduml

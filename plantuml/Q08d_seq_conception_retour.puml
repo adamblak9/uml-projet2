@@ -1,0 +1,74 @@
+@startuml Q08d_seq_conception_retour
+!include style.iuml
+title Q8 – Séquence de conception : Retour avec retard (ECB)
+autonumber
+skinparam sequenceMessageAlign center
+skinparam sequenceGroupBodyBackgroundColor #F8FBFD
+
+actor "Client" as Client
+actor "Employé" as Employe
+boundary ":IHMRetour" as UI
+control ":CtrlRetour" as CR
+entity ":ContratRepository" as CRepo
+entity ":Contrat" as Con
+entity ":Véhicule" as Veh
+entity ":Retour" as Ret
+entity ":CalculateurFrais" as Calc
+entity ":Facture" as Fac
+entity ":FactureRepository" as FRepo
+
+Employe -> UI : rechercherContratActif(numContrat)
+UI -> CR : rechercherContratActif(numContrat)
+CR -> CRepo : trouverParNuméro(numContrat)
+CRepo --> CR : contratActif
+CR --> UI : contratActif
+UI --> Employe : afficherContrat(contratActif)
+
+Employe -> UI : saisirRetour(numContrat, dateEffective, kmFinal, carburantFinal, dommages)
+UI -> CR : enregistrerRetour(numContrat, dateEffective, kmFinal, carburantFinal, dommages)
+CR -> Con : validerKilométrage(kmFinal)
+Con --> CR : valide (kmFinal ≥ kmInitial)
+
+alt   kilométrage valide
+    CR -> Ret : créer(dateEffective, kmFinal, carburantFinal, dommages)
+    Ret --> CR : retour
+    CR -> Con : clôturer(retour)
+    CR -> Calc : calculerMontantLocation(contrat)
+    Calc --> CR : montantLocation
+    CR -> Calc : calculerFraisRetard(contrat, dateEffective)
+    Calc --> CR : fraisRetard (nbJoursRetard > 0)
+    opt   dommages constatés
+        CR -> Calc : calculerFraisDommages(dommages)
+        Calc --> CR : fraisDommages
+    end
+    opt   carburant manquant
+        CR -> Calc : calculerFraisCarburant(contrat, carburantFinal)
+        Calc --> CR : fraisCarburant
+    end
+    CR -> Fac : créer(montantLocation, fraisRetard, fraisDommages, fraisCarburant)
+    Fac --> CR : facture (numFacture, montantTotal, statut = ÉMISE)
+    CR -> FRepo : sauvegarder(facture)
+    CR -> CRepo : sauvegarder(contrat)
+
+    alt   réparation nécessaire
+        CR -> Veh : changerÉtat(EN_MAINTENANCE)
+        CR -> CR : créerMaintenance(véhicule, type = RÉPARATION, dommages)
+        CR --> UI : facture, nouvelÉtat = EN_MAINTENANCE
+    else   véhicule sain
+        CR -> Veh : changerÉtat(DISPONIBLE ou RÉSERVÉ)
+        CR --> UI : facture, nouvelÉtat
+    end
+
+    UI --> Employe : afficherFacture(facture)
+    UI --> Client : notifierFacture(facture)
+else   kilométrage invalide
+    CR --> UI : erreur("kilométrageFinal inférieur au kilométrageInitial")
+    UI --> Employe : afficherErreur("Kilométrage invalide (RG10)")
+end
+
+note over CR, FRepo
+  Frais calculés par ICalculateurFrais : retard (RG13), carburant manquant, dommages.
+  Contrat clôturé => facture définitive (RG11). Le véhicule redevient disponible
+  sous réserve des réservations confirmées existantes (RG04, RG06).
+end note
+@enduml

@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block titre %}Contrat {{ contrat.numero }}{% endblock %}
+{% block contenu %}
+<div class="entete-page">
+  <div>
+    <div class="fil"><a href="{{ url_for('contrats.liste') }}">Contrats</a> / {{ contrat.numero }}</div>
+    <h1>Contrat <span class="numero">{{ contrat.numero }}</span></h1>
+    <p class="sous-titre">Établi le {{ contrat.date_etablissement|datetimefr }} · Réservation <a href="{{ url_for('reservations.detail', reservation_id=contrat.reservation_id) }}">{{ contrat.reservation.numero if contrat.reservation else '#' ~ contrat.reservation_id }}</a></p>
+  </div>
+  <span class="badge {{ contrat.statut|badge }}" style="font-size:0.92rem;padding:0.35rem 0.8rem">{{ contrat.statut.label }}</span>
+</div>
+
+<div class="deux-colonnes">
+  <div class="colonne">
+    <div class="carte">
+      <div class="carte-entete"><h2>Informations du contrat</h2></div>
+      <dl class="fiche">
+        <dt>Client</dt>
+        <dd>{% if contrat.client %}<strong>{{ contrat.client.nom_complet }}</strong> · {{ contrat.client.email }}{% if contrat.client.permis %} · permis {{ contrat.client.permis.numero }} (expire le {{ contrat.client.permis.date_expiration|datefr }}){% endif %}{% else %}—{% endif %}</dd>
+        <dt>Véhicule</dt>
+        <dd>{% if contrat.vehicule %}<strong>{{ contrat.vehicule.marque }} {{ contrat.vehicule.modele }}</strong> ({{ contrat.vehicule.immatriculation }}) · {{ contrat.vehicule.categorie.libelle if contrat.vehicule.categorie else '—' }}{% else %}—{% endif %}</dd>
+        <dt>Période prévue</dt>
+        <dd>{{ contrat.date_debut|datefr }} → {{ contrat.date_fin_prevue|datefr }}</dd>
+        <dt>Kilométrage initial</dt>
+        <dd>{{ '{:,}'.format(contrat.kilometrage_initial).replace(',', ' ') }} km</dd>
+        <dt>Carburant initial</dt>
+        <dd>{{ contrat.niveau_carburant_initial.label }} ({{ contrat.niveau_carburant_initial.quarts }}/4)</dd>
+        <dt>Caution</dt>
+        <dd>{{ contrat.montant_caution|dh }} — {% if contrat.caution_versee %}<span class="badge badge-ok">Versée</span>{% else %}<span class="badge badge-warn">Non versée</span>{% endif %}</dd>
+      </dl>
+      {% if contrat.conditions_location %}
+      <hr class="séparateur">
+      <h3>Conditions de location</h3>
+      <p class="petit" style="margin:0;white-space:pre-line">{{ contrat.conditions_location }}</p>
+      {% endif %}
+    </div>
+
+    {% if contrat.retour %}
+    <div class="carte">
+      <div class="carte-entete"><h2>Retour du véhicule</h2><span class="badge badge-ok">Contrat clôturé</span></div>
+      <dl class="fiche">
+        <dt>Date effective</dt><dd>{{ contrat.retour.date_effective|datetimefr }}</dd>
+        <dt>Kilométrage final</dt><dd>{{ '{:,}'.format(contrat.retour.kilometrage_final).replace(',', ' ') }} km <span class="petit">({{ contrat.retour.kilometrage_final - contrat.kilometrage_initial }} km parcourus)</span></dd>
+        <dt>Carburant au retour</dt><dd>{{ contrat.retour.niveau_carburant_final.label }} ({{ contrat.retour.niveau_carburant_final.quarts }}/4)</dd>
+        <dt>Dommages</dt>
+        <dd>{% if contrat.retour.dommages_constates %}<span class="badge badge-danger">Constatés</span> — {{ contrat.retour.description_dommages }}{% else %}Aucun{% endif %}</dd>
+      </dl>
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="colonne">
+    <div class="carte">
+      <h2 class="section">Actions</h2>
+      {% if staff and contrat.statut.value == 'EN_PREPARATION' %}
+        <p class="petit">Le contrat est en préparation : encaissez la caution pour le rendre actif et mettre le véhicule en location. Le permis est contrôlé à nouveau (RG09).</p>
+        <form method="post" action="{{ url_for('contrats.activer', contrat_id=contrat.id) }}">
+          <button class="btn btn-vert btn-large" type="submit">Verser la caution ({{ contrat.montant_caution|dh }}) et démarrer la location</button>
+        </form>
+      {% elif staff and contrat.statut.value == 'ACTIF' %}
+        <p class="petit">Contrat actif : le véhicule est en location. Clôturez la location par l'enregistrement du retour (frais de retard, carburant et dommages calculés automatiquement).</p>
+        <a class="btn btn-vert btn-large" href="{{ url_for('contrats.retour', contrat_id=contrat.id) }}">Enregistrer le retour du véhicule</a>
+      {% elif contrat.statut.value == 'CLOTURE' %}
+        <div class="encart encart-vert" style="margin-bottom:0.8rem">Location clôturée. La facture définitive a été émise.</div>
+        {% if contrat.facture %}
+          <a class="btn" href="{{ url_for('factures.detail', facture_id=contrat.facture.id) }}">Voir la facture {{ contrat.facture.numero }}</a>
+        {% endif %}
+      {% elif not staff %}
+        <p class="petit">Votre contrat est <strong>{{ contrat.statut.label|lower }}</strong>.{% if contrat.statut.value == 'EN_PREPARATION' %} Il sera activé dès que la caution sera encaissée à l'agence.{% endif %}</p>
+      {% endif %}
+    </div>
+
+    {% if contrat.facture %}
+    <div class="carte">
+      <div class="carte-entete"><h2>Facture</h2><span class="badge {{ contrat.facture.statut|badge }}">{{ contrat.facture.statut.label }}</span></div>
+      <dl class="fiche">
+        <dt>Numéro</dt><dd class="numero">{{ contrat.facture.numero }}</dd>
+        <dt>Total</dt><dd><strong>{{ contrat.facture.montant_total|dh }}</strong></dd>
+        <dt>Solde restant</dt><dd>{{ contrat.facture.solde_restant|dh }}</dd>
+      </dl>
+      <div class="actions" style="margin-top:0.8rem">
+        <a class="btn btn-or btn-petit" href="{{ url_for('factures.detail', facture_id=contrat.facture.id) }}">Ouvrir la facture</a>
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="carte">
+      <h2 class="section">Règles appliquées</h2>
+      <ul class="petit" style="margin:0;padding-left:1.1rem">
+        <li><strong>RG07</strong> : un contrat découle d'une réservation confirmée, au plus un contrat par réservation.</li>
+        <li><strong>RG09</strong> : permis valide obligatoire à l'établissement et au versement de la caution.</li>
+        <li><strong>RG10</strong> : kilométrage final ≥ kilométrage initial.</li>
+        <li><strong>RG13 / H6</strong> : retard = tarif journalier × jours de retard.</li>
+        <li><strong>H11</strong> : carburant manquant = quarts manquants × ¼ du tarif journalier.</li>
+        <li><strong>RG15</strong> : un seul contrat actif par véhicule.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+{% endblock %}

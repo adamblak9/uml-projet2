@@ -1,0 +1,68 @@
+@startuml Q01b_cas_utilisation_reservation
+!include style.iuml
+title Q1 – Diagramme détaillé du sous-système « Réservation »
+
+left to right direction
+skinparam usecase {
+  BackgroundColor #EAF2F8
+  BorderColor #2874A6
+  ArrowColor #2C3E50
+}
+
+actor "Client" as Client
+actor "Employé" as Employe
+
+rectangle "Sous-système Réservation" {
+  usecase "S'authentifier" as UC_Auth
+  usecase "Consulter les disponibilités" as UC_Dispo
+  usecase "Vérifier la disponibilité\ndu véhicule" as UC_Verif
+  usecase "Réserver un véhicule" as UC_Reserver
+  usecase "Ajouter des options\n(GPS, siège enfant, assurance)" as UC_Options
+  usecase "Calculer le montant\nprévisionnel" as UC_Montant
+
+  usecase "Annuler une réservation" as UC_Annuler
+  usecase "Traiter une demande\nde réservation" as UC_Traiter
+  usecase "Accepter la réservation" as UC_Accepter
+  usecase "Refuser la réservation" as UC_Refuser
+  usecase "Notifier le client" as UC_Notifier
+}
+
+' ---------- Acteurs ----------
+Client --> UC_Dispo
+Client --> UC_Reserver
+Client --> UC_Annuler
+Employe --> UC_Traiter
+
+' ---------- Generalisation ----------
+UC_Accepter --|> UC_Traiter
+UC_Refuser --|> UC_Traiter
+
+' ---------- Include ----------
+UC_Dispo ..> UC_Verif : <<include>>
+UC_Reserver ..> UC_Auth : <<include>>
+UC_Reserver ..> UC_Verif : <<include>>
+UC_Reserver ..> UC_Montant : <<include>>
+UC_Annuler ..> UC_Auth : <<include>>
+UC_Accepter ..> UC_Verif : <<include>>
+UC_Traiter ..> UC_Notifier : <<include>>
+
+' ---------- Extend ----------
+UC_Options ..> UC_Reserver : <<extend>>\n[le client souhaite des options]\npoint d'extension : « Choix des options »
+
+note right of UC_Annuler
+  {RG14} Le client peut annuler
+  avant l'établissement du contrat.
+end note
+
+note bottom of UC_Verif
+  {RG04} Aucun chevauchement avec une réservation confirmée
+  {RG05} dateDébut < dateFin
+  {RG06} Véhicule hors maintenance sur la période
+end note
+
+note bottom of UC_Accepter
+  L'acceptation passe la réservation à CONFIRMÉE
+  et le véhicule à l'état RÉSERVÉ.
+end note
+
+@enduml

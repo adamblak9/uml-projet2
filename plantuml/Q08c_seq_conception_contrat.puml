@@ -1,0 +1,72 @@
+@startuml Q08c_seq_conception_contrat
+!include style.iuml
+title Q8 – Séquence de conception : Établissement du contrat (ECB)
+autonumber
+skinparam sequenceMessageAlign center
+skinparam sequenceGroupBodyBackgroundColor #F8FBFD
+
+actor "Employé" as Employe
+actor "Client" as Client
+boundary ":IHMContrat" as UI
+control ":CtrlContrat" as CC
+entity ":RéservationRepository" as RR
+entity ":Réservation" as Res
+entity ":Client" as Cli
+entity ":Contrat" as Con
+entity ":ContratRepository" as CR
+entity ":Véhicule" as Veh
+
+Employe -> UI : rechercherRéservation(numRéservation)
+UI -> CC : rechercherRéservation(numRéservation)
+CC -> RR : trouverParNuméro(numRéservation)
+RR --> CC : réservation
+CC --> UI : réservation
+UI --> Employe : afficherRéservation(réservation)
+
+Employe -> UI : vérifierPermis(idClient)
+UI -> CC : vérifierPermis(idClient)
+CC -> Cli : permisEstValide(dateÉtablissement)
+Cli --> CC : vrai
+CC --> UI : permisValide
+UI --> Employe : afficherRésultatVérification(permisValide)
+
+alt   réservation confirmée ET permis valide
+    Employe -> UI : saisirInfosContrat(kmInitial, carburantInitial, caution, conditions)
+    UI -> CC : établirContrat(numRéservation, kmInitial, carburantInitial, caution, conditions)
+    CC -> Res : estConfirmée()
+    Res --> CC : vrai
+    CC -> Con : créer(client, véhicule, dates, kmInitial, carburantInitial, caution, conditions)
+    activate Con
+    Con --> CC : contrat (numContrat, statut = EN_PRÉPARATION)
+    CC -> CR : sauvegarder(contrat)
+    CC --> UI : contrat
+    UI --> Employe : afficherContrat(numContrat, montantCaution, conditions)
+
+    Client -> UI : signerContrat(numContrat)
+    UI -> CC : enregistrerSignature(numContrat, signature)
+    CC -> Con : enregistrerSignature(signature)
+    CC -> CR : sauvegarder(contrat)
+    CC --> UI : contratSigné
+    UI --> Client : confirmationSignature(numContrat)
+
+    Employe -> UI : encaisserCaution(numContrat, modePaiement)
+    UI -> CC : encaisserCaution(numContrat, modePaiement)
+    CC -> Con : marquerCautionVersée(modePaiement)
+    CC -> Veh : changerÉtat(EN_LOCATION)
+    CC -> Res : honorer()
+    CC -> CR : sauvegarder(contrat)
+    deactivate Con
+    CC --> UI : cautionEnregistrée(numContrat, reçu)
+    UI --> Client : véhiculeRemis(numContrat)
+    UI --> Employe : remiseEffectuée(numContrat)
+else   permis invalide OU réservation non confirmée
+    CC --> UI : refusÉtablissement(motif)
+    UI --> Employe : afficherRefus(motif)
+    Employe --> Client : contratNonÉtabli(motif)
+end
+
+note over CC, CR
+  L'état du contrat passe à ACTIF après signature et versement de la caution (RG09).
+  Le véhicule passe à EN_LOCATION et la réservation à HONORÉE (RG07, RG08, RG15).
+end note
+@enduml

@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block titre %}Factures{% endblock %}
+{% block contenu %}
+<div class="entete-page">
+  <div>
+    <h1>{{ 'Toutes les factures' if staff else 'Mes factures' }}</h1>
+    <p class="sous-titre">
+      {% if staff %}Factures émises au retour des véhicules et suivi des encaissements (BF11, BF12, BF15).{% else %}Consultez vos factures et réglez le solde restant par carte bancaire.{% endif %}
+    </p>
+  </div>
+</div>
+
+<div class="carte">
+  {% if factures %}
+  <div class="tableau-carte">
+    <table class="tableau">
+      <thead>
+        <tr>
+          <th>N°</th>
+          {% if staff %}<th>Client</th>{% endif %}
+          <th>Véhicule</th>
+          <th>Émise le</th>
+          <th class="droite">Total</th>
+          <th class="droite">Payé</th>
+          <th class="droite">Solde</th>
+          <th>Statut</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+      {% for f in factures %}
+        <tr>
+          <td class="numero">{{ f.numero }}</td>
+          {% if staff %}<td>{{ f.contrat.client.nom_complet if f.contrat and f.contrat.client else '—' }}</td>{% endif %}
+          <td>
+            {% if f.contrat and f.contrat.vehicule %}<strong>{{ f.contrat.vehicule.marque }} {{ f.contrat.vehicule.modele }}</strong><br><span class="faible">{{ f.contrat.vehicule.immatriculation }}</span>{% else %}—{% endif %}
+          </td>
+          <td class="maintenant">{{ f.date_emission|datefr }}</td>
+          <td class="droite">{{ f.montant_total|dh }}</td>
+          <td class="droite">{{ f.montant_paye|dh }}</td>
+          <td class="droite"><strong class="{{ 'vert' if f.solde_restant == 0 else 'rouge' }}">{{ f.solde_restant|dh }}</strong></td>
+          <td><span class="badge {{ f.statut|badge }}">{{ f.statut.label }}</span></td>
+          <td><a class="btn {{ 'btn-or' if f.solde_restant > 0 else 'btn-secondaire' }} btn-petit" href="{{ url_for('factures.detail', facture_id=f.id) }}">{{ 'Payer' if not staff and f.solde_restant > 0 else 'Détail' }}</a></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    <div class="vide">Aucune facture pour l'instant.</div>
+  {% endif %}
+</div>
+{% endblock %}

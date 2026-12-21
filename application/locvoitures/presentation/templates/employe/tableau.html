@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+{% block titre %}Tableau de bord employé{% endblock %}
+{% block contenu %}
+<div class="entete-page">
+  <div>
+    <h1>Tableau de bord — Employé</h1>
+    <p class="sous-titre">Traiter les demandes de réservation, établir les contrats, enregistrer les retours et encaisser les paiements.</p>
+  </div>
+  <div class="actions" style="margin-top:0">
+    <a class="btn btn-secondaire" href="{{ url_for('reservations.disponibilites') }}">Disponibilités</a>
+    <a class="btn" href="{{ url_for('reservations.liste') }}">Toutes les réservations</a>
+  </div>
+</div>
+
+<div class="grille-kpi">
+  <div class="kpi gold"><div class="valeur">{{ a_confirmer|length }}</div><div class="libelle">Demandes à confirmer</div></div>
+  <div class="kpi"><div class="valeur">{{ confirmees|length }}</div><div class="libelle">Réservations confirmées à contractualiser</div></div>
+  <div class="kpi vert"><div class="valeur">{{ contrats_actifs|length }}</div><div class="libelle">Contrats actifs (véhicules en location)</div></div>
+  <div class="kpi rouge"><div class="valeur">{{ impayees|length }}</div><div class="libelle">Factures avec solde dû</div></div>
+</div>
+
+<div class="deux-colonnes">
+  <div class="colonne">
+    <div class="carte carte-neuve">
+      <div class="carte-entete">
+        <h2>Demandes en attente</h2>
+        <span class="petit">Une confirmation vérifie RG04 (chevauchement) et RG06 (maintenance).</span>
+      </div>
+      {% if a_confirmer %}
+      <div class="tableau-carte">
+        <table class="tableau">
+          <thead><tr><th>N°</th><th>Client</th><th>Véhicule</th><th>Période</th><th class="droite">Montant</th><th></th></tr></thead>
+          <tbody>
+          {% for r in a_confirmer %}
+            <tr class="ligne-attente">
+              <td class="numero">{{ r.numero }}</td>
+              <td>{{ r.client.nom_complet if r.client else '—' }}</td>
+              <td>{{ r.vehicule.designation if r.vehicule else '—' }}</td>
+              <td class="maintenant">{{ r.date_debut|datefr }} → {{ r.date_fin|datefr }}<br><span class="faible">{{ r.nombre_jours }} jour(s)</span></td>
+              <td class="droite">{{ r.montant_previsionnel|dh }}</td>
+              <td><a class="btn btn-or btn-petit" href="{{ url_for('reservations.detail', reservation_id=r.id) }}">Traiter</a></td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}<div class="vide">Aucune demande en attente.</div>{% endif %}
+    </div>
+
+    <div class="carte">
+      <div class="carte-entete"><h2>Contrats actifs — retours à enregistrer</h2></div>
+      {% if contrats_actifs %}
+      <div class="tableau-carte">
+        <table class="tableau">
+          <thead><tr><th>N°</th><th>Client</th><th>Véhicule</th><th>Fin prévue</th><th></th></tr></thead>
+          <tbody>
+          {% for c in contrats_actifs %}
+            <tr>
+              <td class="numero">{{ c.numero }}</td>
+              <td>{{ c.client.nom_complet if c.client else '—' }}</td>
+              <td>{{ c.vehicule.designation if c.vehicule else '—' }}</td>
+              <td class="maintenant">{{ c.date_fin_prevue|datefr }}</td>
+              <td><a class="btn btn-vert btn-petit" href="{{ url_for('contrats.retour', contrat_id=c.id) }}">Enregistrer le retour</a></td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}<div class="vide">Aucun contrat actif actuellement.</div>{% endif %}
+    </div>
+
+    <div class="carte">
+      <div class="carte-entete"><h2>Réservations confirmées à transformer en contrat</h2></div>
+      {% if confirmees %}
+      <div class="tableau-carte">
+        <table class="tableau">
+          <thead><tr><th>N°</th><th>Client</th><th>Véhicule</th><th>Période</th><th></th></tr></thead>
+          <tbody>
+          {% for r in confirmees %}
+            <tr>
+              <td class="numero">{{ r.numero }}</td>
+              <td>{{ r.client.nom_complet if r.client else '—' }}</td>
+              <td>{{ r.vehicule.designation if r.vehicule else '—' }}</td>
+              <td class="maintenant">{{ r.date_debut|datefr }} → {{ r.date_fin|datefr }}</td>
+              <td><a class="btn btn-petit" href="{{ url_for('contrats.nouveau', reservation_id=r.id) }}">Établir le contrat</a></td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}<div class="vide">Aucune réservation confirmée en attente de contrat.</div>{% endif %}
+    </div>
+  </div>
+
+  <div class="colonne">
+    <div class="carte">
+      <div class="carte-entete">
+        <h2>Factures avec solde dû</h2>
+        <span class="petit">Total : {{ impayees|sum(attribute='solde_restant')|dh }}</span>
+      </div>
+      {% if impayees %}
+      <div class="tableau-carte">
+        <table class="tableau">
+          <thead><tr><th>N°</th><th>Client</th><th class="droite">Solde</th><th>Statut</th><th></th></tr></thead>
+          <tbody>
+          {% for f in impayees %}
+            <tr>
+              <td class="numero">{{ f.numero }}</td>
+              <td>{{ f.contrat.client.nom_complet if f.contrat and f.contrat.client else '—' }}</td>
+              <td class="droite">{{ f.solde_restant|dh }}</td>
+              <td><span class="badge {{ f.statut|badge }}">{{ f.statut.label }}</span></td>
+              <td><a class="btn btn-or btn-petit" href="{{ url_for('factures.detail', facture_id=f.id) }}#paiement">Encaisser</a></td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}<div class="vide">Toutes les factures sont réglées.</div>{% endif %}
+    </div>
+
+    <div class="carte">
+      <div class="carte-entete"><h2>Contrats en préparation</h2></div>
+      {% if contrats_en_preparation %}
+        {% for c in contrats_en_preparation %}
+        <div class="encart" style="margin-bottom:0.6rem">
+          <strong class="numero">{{ c.numero }}</strong> — {{ c.client.nom_complet if c.client else '—' }} · caution non versée ({{ c.montant_caution|dh }}).
+          <a href="{{ url_for('contrats.detail', contrat_id=c.id) }}">Ouvrir le contrat</a>
+        </div>
+        {% endfor %}
+      {% else %}
+        <div class="vide">Aucun contrat en attente de caution.</div>
+      {% endif %}
+    </div>
+
+    <div class="carte">
+      <h2 class="section">Mémo des règles clés</h2>
+      <ul style="margin:0;padding-left:1.1rem;font-size:0.88rem" class="petit">
+        <li><strong>RG04</strong> : seules les réservations confirmées bloquent un créneau.</li>
+        <li><strong>RG09</strong> : permis valide obligatoire à l'établissement du contrat.</li>
+        <li><strong>RG10</strong> : kilométrage final ≥ kilométrage initial.</li>
+        <li><strong>RG12</strong> : une facture peut être réglée en plusieurs paiements.</li>
+        <li><strong>RG13</strong> : retard = tarif journalier × jours de retard.</li>
+        <li><strong>RG15</strong> : un seul contrat actif par véhicule.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+{% endblock %}

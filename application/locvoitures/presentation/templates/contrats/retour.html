@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block titre %}Retour du véhicule{% endblock %}
+{% block contenu %}
+<div class="entete-page">
+  <div>
+    <div class="fil"><a href="{{ url_for('contrats.detail', contrat_id=contrat.id) }}">Contrat {{ contrat.numero }}</a> / Retour</div>
+    <h1>Enregistrer le retour du véhicule</h1>
+    <p class="sous-titre">{{ contrat.client.nom_complet if contrat.client else '—' }} · {{ contrat.vehicule.designation if contrat.vehicule else '—' }} · fin prévue le {{ contrat.date_fin_prevue|datefr }}</p>
+  </div>
+</div>
+
+<div class="deux-colonnes">
+  <div class="carte carte-neuve">
+    <form method="post" action="{{ url_for('contrats.retour', contrat_id=contrat.id) }}" class="formulaire">
+      <div class="rangee">
+        <div class="champ">
+          <label for="date_effective">Date effective de retour *</label>
+          <input type="date" id="date_effective" name="date_effective" value="{{ formulaire.date_effective }}" required>
+          <div class="aide">Tout jour au-delà du {{ contrat.date_fin_prevue|datefr }} déclenche des frais de retard (RG13).</div>
+        </div>
+        <div class="champ">
+          <label for="kilometrage_final">Kilométrage final (km) *</label>
+          <input type="number" id="kilometrage_final" name="kilometrage_final" value="{{ formulaire.kilometrage_final }}" min="{{ contrat.kilometrage_initial }}" required>
+          <div class="aide">Doit être ≥ {{ '{:,}'.format(contrat.kilometrage_initial).replace(',', ' ') }} km (kilométrage initial, RG10).</div>
+        </div>
+      </div>
+
+      <div class="rangee">
+        <div class="champ">
+          <label for="niveau_carburant_final">Niveau de carburant au retour *</label>
+          <select id="niveau_carburant_final" name="niveau_carburant_final" required>
+            {% for n in niveaux %}
+              <option value="{{ n.value }}" {{ 'selected' if formulaire.niveau_carburant_final == n.value else '' }}>{{ n.label }} ({{ n.quarts }}/4)</option>
+            {% endfor %}
+          </select>
+          <div class="aide">Niveau au départ : {{ contrat.niveau_carburant_initial.label }} ({{ contrat.niveau_carburant_initial.quarts }}/4).</div>
+        </div>
+        <div class="champ" style="display:flex;align-items:flex-end">
+          <div class="case" style="margin-bottom:0.6rem">
+            <input type="checkbox" id="dommages_constates" name="dommages_constates" value="1" {{ 'checked' if formulaire.dommages_constates == '1' else '' }}>
+            <label for="dommages_constates">Dommages constatés sur le véhicule</label>
+          </div>
+        </div>
+      </div>
+
+      <div class="champ">
+        <label for="description_dommages">Description des dommages</label>
+        <textarea id="description_dommages" name="description_dommages" maxlength="500" placeholder="Obligatoire si des dommages sont constatés.">{{ formulaire.description_dommages }}</textarea>
+      </div>
+
+      <div class="rangee">
+        <div class="champ">
+          <label for="frais_dommages">Frais de dommages (DH)</label>
+          <input type="text" id="frais_dommages" name="frais_dommages" value="{{ formulaire.frais_dommages }}" inputmode="decimal" placeholder="0">
+          <div class="aide">Obligatoire et strictement positif si des dommages sont constatés.</div>
+        </div>
+        <div class="champ" style="display:flex;align-items:flex-end">
+          <div class="case" style="margin-bottom:0.6rem">
+            <input type="checkbox" id="immobiliser" name="immobiliser" value="1" {{ 'checked' if formulaire.immobiliser == '1' else '' }}>
+            <label for="immobiliser">Immobiliser le véhicule (maintenance curative)</label>
+          </div>
+        </div>
+      </div>
+      <div class="encart encart-bleu" style="margin-bottom:0.9rem">
+        Si « immobiliser » est coché, le véhicule passe à l'état <strong>En maintenance</strong> et une maintenance <strong>Curative</strong> de 3 jours est créée automatiquement (RG06). Sinon il redevient <strong>Disponible</strong>.
+      </div>
+
+      <div class="actions">
+        <button class="btn btn-vert" type="submit">Clôturer le contrat et émettre la facture</button>
+        <a class="btn btn-secondaire" href="{{ url_for('contrats.detail', contrat_id=contrat.id) }}">Annuler</a>
+      </div>
+    </form>
+  </div>
+
+  <div class="colonne">
+    <div class="carte">
+      <h2 class="section">État du contrat</h2>
+      <dl class="fiche">
+        <dt>Numéro</dt><dd class="numero">{{ contrat.numero }}</dd>
+        <dt>Client</dt><dd>{{ contrat.client.nom_complet if contrat.client else '—' }}</dd>
+        <dt>Véhicule</dt><dd>{{ contrat.vehicule.immatriculation if contrat.vehicule else '—' }} — {{ contrat.vehicule.marque ~ ' ' ~ contrat.vehicule.modele if contrat.vehicule else '' }}</dd>
+        <dt>Période prévue</dt><dd>{{ contrat.date_debut|datefr }} → {{ contrat.date_fin_prevue|datefr }}</dd>
+        <dt>Kilométrage initial</dt><dd>{{ '{:,}'.format(contrat.kilometrage_initial).replace(',', ' ') }} km</dd>
+        <dt>Carburant initial</dt><dd>{{ contrat.niveau_carburant_initial.label }} ({{ contrat.niveau_carburant_initial.quarts }}/4)</dd>
+        <dt>Tarif journalier</dt><dd>{{ contrat.vehicule.categorie.tarif_journalier|dh if contrat.vehicule and contrat.vehicule.categorie else '—' }}</dd>
+      </dl>
+    </div>
+    <div class="carte">
+      <h2 class="section">Calcul de la facture (H6, H11, RG13)</h2>
+      <ul class="petit" style="margin:0;padding-left:1.1rem">
+        <li><strong>Montant location</strong> : montant prévisionnel de la réservation (tarif × jours + options).</li>
+        <li><strong>Frais de retard</strong> : tarif journalier × jours après la date de fin prévue.</li>
+        <li><strong>Frais de carburant</strong> : quarts manquants par rapport au départ × ¼ du tarif journalier.</li>
+        <li><strong>Frais de dommages</strong> : montant saisi si des dommages sont constatés.</li>
+        <li>La facture est émise au statut <strong>Émise</strong> ; les paiements sont enregistrés depuis sa fiche (RG12).</li>
+      </ul>
+    </div>
+  </div>
+</div>
+{% endblock %}
